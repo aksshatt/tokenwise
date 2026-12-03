@@ -51,14 +51,19 @@ def recommend(
     candidates = capable_models(catalog, classification.tier)
     if not candidates:
         raise NoCapableModelError(classification.tier)
-    cheapest = min(candidates, key=lambda m: estimate_cost(m, estimate))
-    effort = _supported_effort(classification.effort, cheapest.effort_levels)
-    estimate = estimate.model_copy(update={"reasoning_tokens": estimate_reasoning_tokens(effort)})
-    return Recommendation(
-        category=classification.category,
-        tier=classification.tier,
-        effort=effort,
-        model_id=cheapest.id,
-        estimate=estimate,
-        estimated_cost_usd=estimate_cost(cheapest, estimate),
-    )
+
+    def plan(model: Model) -> Recommendation:
+        effort = _supported_effort(classification.effort, model.effort_levels)
+        adjusted = estimate.model_copy(
+            update={"reasoning_tokens": estimate_reasoning_tokens(effort)}
+        )
+        return Recommendation(
+            category=classification.category,
+            tier=classification.tier,
+            effort=effort,
+            model_id=model.id,
+            estimate=adjusted,
+            estimated_cost_usd=estimate_cost(model, adjusted),
+        )
+
+    return min(map(plan, candidates), key=lambda candidate: candidate.estimated_cost_usd)
