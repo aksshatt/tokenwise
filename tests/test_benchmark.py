@@ -25,3 +25,28 @@ def test_bundled_benchmark_contains_200_distinct_scored_tasks():
     assert len(rows) == len(texts) == 200
     assert all(row["answer"].strip() and row["category"] for row in rows)
     assert texts.isdisjoint(text for text, _ in load_examples())
+
+
+def test_live_benchmark_scores_both_answers_and_prices_reported_usage(
+    tmp_path, monkeypatch, capsys
+):
+    from tokenwise.anthropic_provider import AnthropicProvider
+    from tokenwise.gateway import Completion
+
+    path = tmp_path / "tasks.csv"
+    path.write_text("text,category,answer\nCorrect the grammar in this paragraph,grammar,yes\n")
+    calls = []
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "dummy")
+
+    def complete(self, model_id, prompt):
+        calls.append(model_id)
+        return Completion(
+            text="yes" if model_id == "claude-opus" else "no", input_tokens=10, output_tokens=2
+        )
+
+    monkeypatch.setattr(AnthropicProvider, "complete", complete)
+    assert main(["benchmark", "--live", "--dataset", str(path)]) == 0
+    assert calls == ["claude-haiku", "claude-opus"]
+    report = capsys.readouterr().out
+    assert "| Routed | 0/1 | $0.000020 |" in report
+    assert "| Advanced | 1/1 | $0.000300 |" in report
