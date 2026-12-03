@@ -53,3 +53,22 @@ def test_default_catalog_covers_every_tier():
     tiers = {model.tier for model in default_catalog()}
 
     assert tiers == set(Tier)
+
+
+def test_model_parses_per_surface_cli_names(tmp_path):
+    path = tmp_path / "catalog.yaml"
+    path.write_text(
+        """
+models:
+  - id: small-1
+    provider: acme
+    tier: lightweight
+    input_per_mtok: 1.0
+    output_per_mtok: 5.0
+    context_window: 200000
+    effort_levels: [minimal]
+    cli_models: {claude: small}
+"""
+    )
+
+    assert load_catalog(path)[0].cli_models == {"claude": "small"}

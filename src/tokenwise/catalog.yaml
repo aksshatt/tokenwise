@@ -3,6 +3,7 @@
 # Admins should replace them with their contracted prices.
 models:
   - id: claude-haiku
+    cli_models: {claude: haiku}
     provider: anthropic
     tier: lightweight
     input_per_mtok: 1.0
@@ -10,6 +11,7 @@ models:
     context_window: 200000
     effort_levels: [minimal, low]
   - id: claude-sonnet
+    cli_models: {claude: sonnet}
     provider: anthropic
     tier: standard
     input_per_mtok: 3.0
@@ -17,6 +19,7 @@ models:
     context_window: 200000
     effort_levels: [minimal, low, medium, high]
   - id: claude-opus
+    cli_models: {claude: opus}
     provider: anthropic
     tier: advanced
     input_per_mtok: 15.0

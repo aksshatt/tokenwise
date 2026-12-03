@@ -19,6 +19,7 @@ class Model(BaseModel):
     output_per_mtok: float
     context_window: int
     effort_levels: list[str]
+    cli_models: dict[str, str] = {}
 
 
 def load_catalog(path: Path) -> list[Model]:
