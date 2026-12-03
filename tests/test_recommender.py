@@ -2,7 +2,12 @@ import pytest
 
 from tokenwise.catalog import Model, Tier
 from tokenwise.classifier import Effort
-from tokenwise.estimator import Estimate, estimate_cost, estimate_input_tokens
+from tokenwise.estimator import (
+    Estimate,
+    estimate_cost,
+    estimate_input_tokens,
+    estimate_reasoning_tokens,
+)
 from tokenwise.recommender import NoCapableModelError, recommend
 
 
@@ -66,3 +71,13 @@ def test_effort_falls_back_to_highest_supported_when_request_is_above_all():
     result = recommend("Design distributed system architecture", [capped])
 
     assert result.effort == Effort.MEDIUM
+
+
+def test_reasoning_estimate_follows_the_clamped_effort():
+    big = _model("big", Tier.ADVANCED, 15.0, 75.0).model_copy(
+        update={"effort_levels": ["low", "medium", "high"]}
+    )
+
+    result = recommend("Correct the grammar in this paragraph", [big])
+
+    assert result.estimate.reasoning_tokens == estimate_reasoning_tokens(Effort.LOW)
