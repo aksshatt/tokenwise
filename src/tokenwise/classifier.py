@@ -60,6 +60,14 @@ _RULES: list[tuple[tuple[str, ...], Classification]] = [
         ),
         Classification(category="repo_analysis", tier=Tier.ADVANCED, effort=Effort.HIGH),
     ),
+    (
+        (
+            "architecture",
+            "system design",
+            "distributed",
+        ),
+        Classification(category="architecture", tier=Tier.ADVANCED, effort=Effort.HIGH),
+    ),
 ]
 
 _DEFAULT = Classification(category="general", tier=Tier.STANDARD, effort=Effort.MEDIUM)
