@@ -24,3 +24,10 @@ class Model(BaseModel):
 def load_catalog(path: Path) -> list[Model]:
     data = yaml.safe_load(path.read_text())
     return [Model(**entry) for entry in data["models"]]
+
+
+_TIER_RANK = {Tier.LIGHTWEIGHT: 0, Tier.STANDARD: 1, Tier.ADVANCED: 2}
+
+
+def capable_models(models: list[Model], required: Tier) -> list[Model]:
+    return [m for m in models if _TIER_RANK[m.tier] >= _TIER_RANK[required]]
