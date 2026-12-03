@@ -4,6 +4,7 @@ from typing import Protocol
 from pydantic import BaseModel
 
 from tokenwise.catalog import Model, Tier, capable_models
+from tokenwise.classifier import classify
 from tokenwise.estimator import Estimate, estimate_cost
 from tokenwise.recommender import recommend
 from tokenwise.usage import UsageEntry, UsageLog
@@ -51,7 +52,9 @@ class Gateway:
 
     def complete(self, task: str, user: str = "anonymous") -> GatewayResult:
         if task in self._cache:
-            return self._cache[task].model_copy(update={"cache_hit": True})
+            cached = self._cache[task].model_copy(update={"cache_hit": True})
+            self._record_cache_hit(user, task, cached.model_id)
+            return cached
         recommendation = recommend(task, self._catalog)
         model_id = recommendation.model_id
         attempts = [model_id]
@@ -88,6 +91,22 @@ class Gateway:
                 ),
                 cache_hit=False,
                 escalations=len(attempts) - 1,
+            )
+        )
+
+    def _record_cache_hit(self, user: str, task: str, model_id: str) -> None:
+        if self._usage_log is None:
+            return
+        self._usage_log.record(
+            UsageEntry(
+                user=user,
+                category=classify(task).category,
+                model_id=model_id,
+                input_tokens=0,
+                output_tokens=0,
+                cost_usd=0.0,
+                cache_hit=True,
+                escalations=0,
             )
         )
 
