@@ -38,3 +38,16 @@ def test_spend_by_model_sums_cost_per_model(tmp_path):
     log.record(_entry(model_id="claude-opus", cost=1.0))
 
     assert log.spend_by_model() == {"claude-haiku": 0.25, "claude-opus": 3.0}
+
+
+def test_new_usage_rows_have_a_utc_timestamp_for_monthly_budgets(tmp_path):
+    import sqlite3
+    from datetime import UTC, datetime
+
+    path = tmp_path / "usage.db"
+    log = UsageLog(path)
+    log.record(_entry())
+    log.close()
+    with sqlite3.connect(path) as db:
+        row = db.execute("SELECT recorded_at FROM usage_time WHERE usage_id=1").fetchone()
+    assert row[0][:10] == datetime.now(UTC).date().isoformat()
