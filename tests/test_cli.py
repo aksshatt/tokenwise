@@ -1,4 +1,5 @@
 import json
+from importlib.metadata import entry_points
 
 from tokenwise.catalog import Model, Tier
 from tokenwise.cli import build_claude_command, main
@@ -68,3 +69,9 @@ def test_run_prints_plan_with_model_effort_and_cost_before_launch(capsys):
     assert "model: haiku" in err
     assert "effort: minimal" in err
     assert "estimated cost: $" in err
+
+
+def test_tokenwise_console_script_points_at_cli_main():
+    scripts = entry_points(group="console_scripts")
+
+    assert scripts["tokenwise"].value == "tokenwise.cli:main"
