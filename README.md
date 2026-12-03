@@ -6,7 +6,8 @@ See [PRD.md](PRD.md) for the full product requirements.
 
 ## Status
 
-Week 1 MVP: rules-based classifier, model catalog, estimator and `POST /v1/analyze`.
+Week 1: rules-based classifier, model catalog, estimator, `POST /v1/analyze`.
+Week 2 (in progress): effort clamping, CLI wrapper, gateway, usage log, ML classifier.
 
 ## Quick start
 
@@ -31,6 +32,18 @@ curl -s -X POST localhost:8000/v1/analyze \
   "estimated_cost_usd": 0.00151
 }
 ```
+
+## CLI
+
+```bash
+uv run tokenwise analyze "Rename variable usr to user"   # print recommendation JSON
+uv run tokenwise run claude "Rename variable usr to user" # launch Claude Code with the recommended model
+```
+
+`run` prints the plan to stderr first, for example
+`tokenwise → model: haiku | effort: minimal | estimated cost: $0.0015`.
+Claude Code is launched with `--model`; set the recommended effort in Claude Code yourself.
+Codex support follows once the catalog has verified OpenAI model IDs.
 
 Model prices in `src/tokenwise/catalog.yaml` are placeholders. Replace them with your contracted prices.
 
