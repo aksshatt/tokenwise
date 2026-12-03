@@ -1,9 +1,12 @@
 import csv
 from pathlib import Path
+from typing import Protocol
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion, Pipeline
+
+from tokenwise.classifier import Classification, classify, profile
 
 _DATASET = Path(__file__).parent / "data" / "labelled_tasks.csv"
 
@@ -46,3 +49,25 @@ class MlClassifier:
         probabilities = self._pipeline.predict_proba([text])[0]
         best = probabilities.argmax()
         return str(self._pipeline.classes_[best]), float(probabilities[best])
+
+
+class _Predictor(Protocol):
+    def predict(self, text: str) -> tuple[str, float]: ...
+
+
+# Chosen by 5-fold cross-validation on the bundled dataset (best of 0-0.5; differences are small).
+DEFAULT_THRESHOLD = 0.2
+
+
+class HybridClassifier:
+    """ML category when confident enough, keyword rules otherwise."""
+
+    def __init__(self, model: _Predictor, threshold: float = DEFAULT_THRESHOLD) -> None:
+        self._model = model
+        self._threshold = threshold
+
+    def classify(self, text: str) -> Classification:
+        category, confidence = self._model.predict(text)
+        if confidence >= self._threshold:
+            return profile(category)
+        return classify(text)
