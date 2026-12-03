@@ -1,6 +1,8 @@
 import math
 
-from tokenwise.catalog import Tier
+from pydantic import BaseModel
+
+from tokenwise.catalog import Model, Tier
 from tokenwise.classifier import Effort
 
 # Rough heuristic for English text and code; real tokenizers vary by vendor.
@@ -31,3 +33,20 @@ _REASONING_TOKENS = {
 
 def estimate_reasoning_tokens(effort: Effort) -> int:
     return _REASONING_TOKENS[effort]
+
+
+class Estimate(BaseModel):
+    input_tokens: int
+    output_tokens: int
+    reasoning_tokens: int
+
+
+_PER_MILLION = 1_000_000
+
+
+def estimate_cost(model: Model, estimate: Estimate) -> float:
+    """Reasoning tokens are billed as output tokens."""
+    billed_output = estimate.output_tokens + estimate.reasoning_tokens
+    return (
+        estimate.input_tokens * model.input_per_mtok + billed_output * model.output_per_mtok
+    ) / _PER_MILLION
