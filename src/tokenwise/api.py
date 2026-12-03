@@ -1,4 +1,7 @@
+import os
 from collections.abc import Iterator
+from contextlib import closing
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI
@@ -9,6 +12,7 @@ from tokenwise.catalog import default_catalog
 from tokenwise.gateway import Gateway, GatewayResult, Provider
 from tokenwise.ml_classifier import default_hybrid
 from tokenwise.recommender import Recommendation, recommend
+from tokenwise.usage import UsageLog
 
 app = FastAPI(title="TokenWise")
 
@@ -43,4 +47,7 @@ def get_provider() -> Iterator[Provider]:
 def complete(
     payload: CompleteRequest, provider: Annotated[Provider, Depends(get_provider)]
 ) -> GatewayResult:
-    return Gateway(provider, default_catalog()).complete(payload.task, payload.user)
+    path = Path(os.environ.get("TOKENWISE_USAGE_DB", "tokenwise-usage.db"))
+    with closing(UsageLog(path)) as usage_log:
+        gateway = Gateway(provider, default_catalog(), usage_log=usage_log)
+        return gateway.complete(payload.task, payload.user)
