@@ -19,54 +19,31 @@ class Classification(BaseModel):
     effort: Effort
 
 
-_RULES: list[tuple[tuple[str, ...], Classification]] = [
-    (
-        ("grammar",),
-        Classification(category="grammar", tier=Tier.LIGHTWEIGHT, effort=Effort.MINIMAL),
+def _rule(
+    category: str, tier: Tier, effort: Effort, *keywords: str
+) -> tuple[tuple[str, ...], Classification]:
+    return keywords, Classification(category=category, tier=tier, effort=effort)
+
+
+# First match wins. Known v1 limitation: a task matching several rules (e.g. "rename
+# across the whole codebase") takes the first. The ML classifier replaces this.
+_RULES = [
+    _rule("grammar", Tier.LIGHTWEIGHT, Effort.MINIMAL, "grammar"),
+    _rule("rename", Tier.LIGHTWEIGHT, Effort.MINIMAL, "rename"),
+    _rule("documentation", Tier.STANDARD, Effort.LOW, "documentation", "docstring", "readme"),
+    _rule("crud_api", Tier.STANDARD, Effort.LOW, "crud"),
+    _rule("ui_bug", Tier.STANDARD, Effort.LOW, "ui bug", "css", "button"),
+    _rule("complex_debug", Tier.ADVANCED, Effort.HIGH, "debug"),
+    _rule(
+        "repo_analysis",
+        Tier.ADVANCED,
+        Effort.HIGH,
+        "entire repository",
+        "whole repository",
+        "codebase",
     ),
-    (
-        ("rename",),
-        Classification(category="rename", tier=Tier.LIGHTWEIGHT, effort=Effort.MINIMAL),
-    ),
-    (
-        (
-            "documentation",
-            "docstring",
-            "readme",
-        ),
-        Classification(category="documentation", tier=Tier.STANDARD, effort=Effort.LOW),
-    ),
-    (
-        ("crud",),
-        Classification(category="crud_api", tier=Tier.STANDARD, effort=Effort.LOW),
-    ),
-    (
-        (
-            "ui bug",
-            "css",
-            "button",
-        ),
-        Classification(category="ui_bug", tier=Tier.STANDARD, effort=Effort.LOW),
-    ),
-    (
-        ("debug",),
-        Classification(category="complex_debug", tier=Tier.ADVANCED, effort=Effort.HIGH),
-    ),
-    (
-        (
-            "entire repository",
-            "whole repository",
-            "codebase",
-        ),
-        Classification(category="repo_analysis", tier=Tier.ADVANCED, effort=Effort.HIGH),
-    ),
-    (
-        (
-            "architecture",
-            "system design",
-            "distributed",
-        ),
-        Classification(category="architecture", tier=Tier.ADVANCED, effort=Effort.HIGH),
+    _rule(
+        "architecture", Tier.ADVANCED, Effort.HIGH, "architecture", "system design", "distributed"
     ),
 ]
 
