@@ -56,3 +56,13 @@ def test_effort_is_raised_to_the_nearest_level_the_model_supports():
     )
 
     assert recommend("Correct the grammar in this paragraph", [big]).effort == Effort.LOW
+
+
+def test_effort_falls_back_to_highest_supported_when_request_is_above_all():
+    capped = _model("capped", Tier.ADVANCED, 15.0, 75.0).model_copy(
+        update={"effort_levels": ["low", "medium"]}
+    )
+
+    result = recommend("Design distributed system architecture", [capped])
+
+    assert result.effort == Effort.MEDIUM
