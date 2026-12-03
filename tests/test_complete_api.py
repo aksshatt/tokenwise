@@ -78,3 +78,20 @@ def test_usage_reports_spend_for_each_user_and_final_model(completion_client):
     cost = (9 + 3 * 5) / 1_000_000
     assert client.get("/v1/usage/by-user").json() == {"ada": cost}
     assert client.get("/v1/usage/by-model").json() == {"claude-haiku": cost}
+
+
+def test_savings_prices_one_answer_per_request_including_cache_hits(completion_client):
+    client, _ = completion_client
+    task = {"task": "Correct the grammar", "user": "priya"}
+    for _ in range(2):
+        client.post("/v1/complete", json=task).raise_for_status()
+    report = client.get("/v1/usage/savings").json()
+    baseline = 2 * (9 * 15 + 3 * 75) / 1_000_000
+    actual = (9 + 3 * 5) / 1_000_000
+    assert report == {
+        "compared_requests": 2,
+        "unpriced_requests": 0,
+        "baseline_usd": baseline,
+        "actual_usd": actual,
+        "savings_usd": baseline - actual,
+    }
