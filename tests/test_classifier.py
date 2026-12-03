@@ -36,3 +36,9 @@ def test_simple_ui_bug_is_standard_with_low_effort():
     assert classify("Fix a simple UI bug on the login button") == Classification(
         category="ui_bug", tier=Tier.STANDARD, effort=Effort.LOW
     )
+
+
+def test_complex_debugging_is_advanced_with_high_effort():
+    assert classify("Debug complex backend logic in the payment service") == Classification(
+        category="complex_debug", tier=Tier.ADVANCED, effort=Effort.HIGH
+    )
