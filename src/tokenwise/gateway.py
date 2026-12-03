@@ -52,7 +52,7 @@ class Gateway:
         text = self._provider.complete(model_id, task).text
         validated = self._validator(task, text)
         tier = recommendation.tier
-        while not validated:
+        while not validated and tier != _TIERS[-1]:
             tier = _TIERS[_TIERS.index(tier) + 1]
             model_id = self._cheapest(tier).id
             attempts.append(model_id)
