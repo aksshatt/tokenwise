@@ -20,3 +20,9 @@ def test_analyze_returns_recommendation_from_default_catalog():
     assert body["category"] == "grammar"
     assert body["model_id"] == "claude-haiku"
     assert body["effort"] == "minimal"
+
+
+def test_analyze_rejects_blank_task():
+    response = TestClient(app).post("/v1/analyze", json={"task": "   "})
+
+    assert response.status_code == 422
