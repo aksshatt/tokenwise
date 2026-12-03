@@ -1,0 +1,21 @@
+from tokenwise.catalog import default_catalog
+from tokenwise.gateway import Completion, Gateway
+
+
+class FakeProvider:
+    def __init__(self, reply: str = "done") -> None:
+        self.reply = reply
+        self.calls: list[str] = []
+
+    def complete(self, model_id: str, prompt: str) -> Completion:
+        self.calls.append(model_id)
+        return Completion(text=f"{self.reply} by {model_id}", input_tokens=10, output_tokens=5)
+
+
+def test_completes_task_on_the_recommended_model():
+    provider = FakeProvider()
+
+    result = Gateway(provider, default_catalog()).complete("Correct the grammar in this paragraph")
+
+    assert result.text == "done by claude-haiku"
+    assert result.model_id == "claude-haiku"
