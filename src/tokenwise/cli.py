@@ -1,4 +1,6 @@
 import argparse
+import subprocess
+from collections.abc import Callable
 
 from tokenwise.catalog import default_catalog
 from tokenwise.recommender import recommend
@@ -13,10 +15,24 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     analyze = commands.add_parser("analyze", help="Recommend model and effort for a task")
     analyze.add_argument("task")
+    run = commands.add_parser("run", help="Launch an AI tool with the recommended model")
+    run.add_argument("tool", choices=["claude"])
+    run.add_argument("task")
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
+def _run_subprocess(command: list[str]) -> int:
+    return subprocess.run(command, check=False).returncode
+
+
+def main(
+    argv: list[str] | None = None, runner: Callable[[list[str]], int] = _run_subprocess
+) -> int:
     args = _parser().parse_args(argv)
-    print(recommend(args.task, default_catalog()).model_dump_json(indent=2))
-    return 0
+    catalog = default_catalog()
+    recommendation = recommend(args.task, catalog)
+    if args.command == "analyze":
+        print(recommendation.model_dump_json(indent=2))
+        return 0
+    model = next(m for m in catalog if m.id == recommendation.model_id)
+    return runner(build_claude_command(model.cli_models["claude"], args.task))
