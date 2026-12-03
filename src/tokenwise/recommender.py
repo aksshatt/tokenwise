@@ -1,0 +1,46 @@
+from pydantic import BaseModel
+
+from tokenwise.catalog import Model, Tier, capable_models
+from tokenwise.classifier import Effort, classify
+from tokenwise.estimator import (
+    Estimate,
+    estimate_cost,
+    estimate_input_tokens,
+    estimate_output_tokens,
+    estimate_reasoning_tokens,
+)
+
+
+class NoCapableModelError(Exception):
+    def __init__(self, tier: Tier) -> None:
+        super().__init__(f"No model in the catalog meets the {tier} tier")
+
+
+class Recommendation(BaseModel):
+    category: str
+    tier: Tier
+    effort: Effort
+    model_id: str
+    estimate: Estimate
+    estimated_cost_usd: float
+
+
+def recommend(task: str, catalog: list[Model]) -> Recommendation:
+    classification = classify(task)
+    estimate = Estimate(
+        input_tokens=estimate_input_tokens(task),
+        output_tokens=estimate_output_tokens(classification.tier),
+        reasoning_tokens=estimate_reasoning_tokens(classification.effort),
+    )
+    candidates = capable_models(catalog, classification.tier)
+    if not candidates:
+        raise NoCapableModelError(classification.tier)
+    cheapest = min(candidates, key=lambda m: estimate_cost(m, estimate))
+    return Recommendation(
+        category=classification.category,
+        tier=classification.tier,
+        effort=classification.effort,
+        model_id=cheapest.id,
+        estimate=estimate,
+        estimated_cost_usd=estimate_cost(cheapest, estimate),
+    )
