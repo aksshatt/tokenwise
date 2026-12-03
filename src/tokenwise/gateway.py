@@ -62,10 +62,14 @@ class Gateway:
         attempts = [model_id]
         completions = [self._provider.complete(model_id, task)]
         text, validated = completions[-1].text, self._validator(task, completions[-1].text)
-        tier = recommendation.tier
-        while not validated and tier != _TIERS[-1] and len(attempts) <= self._max_escalations:
-            tier = _TIERS[_TIERS.index(tier) + 1]
-            model_id = self._cheapest(tier).id
+        initial_tier = self._model(model_id).tier
+        for tier in _TIERS[_TIERS.index(initial_tier) + 1 :]:
+            if validated or len(attempts) > self._max_escalations:
+                break
+            candidates = [model for model in self._catalog if model.tier == tier]
+            if not candidates:
+                continue
+            model_id = min(candidates, key=lambda m: m.input_per_mtok + m.output_per_mtok).id
             attempts.append(model_id)
             completions.append(self._provider.complete(model_id, task))
             text, validated = completions[-1].text, self._validator(task, completions[-1].text)
@@ -125,12 +129,6 @@ class Gateway:
 
     def _model(self, model_id: str) -> Model:
         return next(m for m in self._catalog if m.id == model_id)
-
-    def _cheapest(self, tier: Tier) -> Model:
-        return min(
-            capable_models(self._catalog, tier),
-            key=lambda m: m.input_per_mtok + m.output_per_mtok,
-        )
 
 
 def _billed(completion: Completion) -> Estimate:
