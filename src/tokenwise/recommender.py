@@ -29,9 +29,10 @@ _EFFORT_ORDER = list(Effort)
 
 
 def _supported_effort(requested: Effort, levels: list[str]) -> Effort:
-    """Nearest supported level at or above the request."""
+    """Nearest supported level at or above the request, else the highest supported."""
     supported = [e for e in _EFFORT_ORDER if e in levels]
-    return next(e for e in supported if _EFFORT_ORDER.index(e) >= _EFFORT_ORDER.index(requested))
+    at_or_above = (e for e in supported if _EFFORT_ORDER.index(e) >= _EFFORT_ORDER.index(requested))
+    return next(at_or_above, supported[-1])
 
 
 def recommend(task: str, catalog: list[Model]) -> Recommendation:
