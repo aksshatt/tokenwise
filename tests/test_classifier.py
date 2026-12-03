@@ -24,3 +24,9 @@ def test_documentation_is_standard_with_low_effort():
     assert classify("Generate documentation for the billing module") == Classification(
         category="documentation", tier=Tier.STANDARD, effort=Effort.LOW
     )
+
+
+def test_crud_api_is_standard_with_low_effort():
+    assert classify("Generate a CRUD API for products") == Classification(
+        category="crud_api", tier=Tier.STANDARD, effort=Effort.LOW
+    )
