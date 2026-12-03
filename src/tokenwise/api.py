@@ -1,10 +1,10 @@
 import os
 from collections.abc import Iterator
-from contextlib import closing
+from contextlib import asynccontextmanager, closing
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from pydantic import BaseModel, StringConstraints
 
 from tokenwise.anthropic_provider import AnthropicProvider
@@ -14,7 +14,13 @@ from tokenwise.ml_classifier import default_hybrid
 from tokenwise.recommender import Recommendation, recommend
 from tokenwise.usage import UsageLog
 
-app = FastAPI(title="TokenWise")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield {"completion_cache": {}}
+
+
+app = FastAPI(title="TokenWise", lifespan=lifespan)
 
 
 class AnalyzeRequest(BaseModel):
@@ -45,9 +51,11 @@ def get_provider() -> Iterator[Provider]:
 
 @app.post("/v1/complete")
 def complete(
-    payload: CompleteRequest, provider: Annotated[Provider, Depends(get_provider)]
+    payload: CompleteRequest, request: Request, provider: Annotated[Provider, Depends(get_provider)]
 ) -> GatewayResult:
     path = Path(os.environ.get("TOKENWISE_USAGE_DB", "tokenwise-usage.db"))
     with closing(UsageLog(path)) as usage_log:
-        gateway = Gateway(provider, default_catalog(), usage_log=usage_log)
+        gateway = Gateway(
+            provider, default_catalog(), usage_log=usage_log, cache=request.state.completion_cache
+        )
         return gateway.complete(payload.task, payload.user)
