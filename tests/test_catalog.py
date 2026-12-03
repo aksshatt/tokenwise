@@ -1,4 +1,4 @@
-from tokenwise.catalog import Model, Tier, load_catalog
+from tokenwise.catalog import Model, Tier, capable_models, load_catalog
 
 
 def test_load_catalog_parses_models_from_yaml(tmp_path):
@@ -27,3 +27,23 @@ models:
             effort_levels=["minimal", "low"],
         )
     ]
+
+
+def _model(id: str, tier: Tier) -> Model:
+    return Model(
+        id=id,
+        provider="acme",
+        tier=tier,
+        input_per_mtok=1.0,
+        output_per_mtok=1.0,
+        context_window=100_000,
+        effort_levels=["low"],
+    )
+
+
+def test_capable_models_includes_equal_and_higher_tiers_only():
+    small = _model("small", Tier.LIGHTWEIGHT)
+    mid = _model("mid", Tier.STANDARD)
+    big = _model("big", Tier.ADVANCED)
+
+    assert capable_models([small, mid, big], Tier.STANDARD) == [mid, big]
