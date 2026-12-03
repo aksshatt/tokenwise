@@ -47,6 +47,7 @@ def recommend(task: str, catalog: list[Model]) -> Recommendation:
         raise NoCapableModelError(classification.tier)
     cheapest = min(candidates, key=lambda m: estimate_cost(m, estimate))
     effort = _supported_effort(classification.effort, cheapest.effort_levels)
+    estimate = estimate.model_copy(update={"reasoning_tokens": estimate_reasoning_tokens(effort)})
     return Recommendation(
         category=classification.category,
         tier=classification.tier,
