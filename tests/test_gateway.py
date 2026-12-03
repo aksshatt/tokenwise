@@ -33,3 +33,19 @@ def test_repeated_task_is_served_from_cache_without_calling_provider():
     assert second.text == first.text
     assert second.cache_hit is True
     assert first.cache_hit is False
+
+
+def test_escalates_to_next_tier_when_validation_fails():
+    provider = FakeProvider()
+    gateway = Gateway(
+        provider,
+        default_catalog(),
+        validator=lambda task, text: "claude-haiku" not in text,
+    )
+
+    result = gateway.complete("Correct the grammar in this paragraph")
+
+    assert provider.calls == ["claude-haiku", "claude-sonnet"]
+    assert result.model_id == "claude-sonnet"
+    assert result.attempts == ["claude-haiku", "claude-sonnet"]
+    assert result.validated is True
