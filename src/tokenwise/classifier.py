@@ -48,6 +48,10 @@ _RULES: list[tuple[tuple[str, ...], Classification]] = [
         ),
         Classification(category="ui_bug", tier=Tier.STANDARD, effort=Effort.LOW),
     ),
+    (
+        ("debug",),
+        Classification(category="complex_debug", tier=Tier.ADVANCED, effort=Effort.HIGH),
+    ),
 ]
 
 _DEFAULT = Classification(category="general", tier=Tier.STANDARD, effort=Effort.MEDIUM)
