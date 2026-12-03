@@ -1,0 +1,40 @@
+from tokenwise.usage import UsageEntry, UsageLog
+
+
+def _entry(user: str = "priya", model_id: str = "claude-haiku", cost: float = 0.01) -> UsageEntry:
+    return UsageEntry(
+        user=user,
+        category="grammar",
+        model_id=model_id,
+        input_tokens=10,
+        output_tokens=5,
+        cost_usd=cost,
+        cache_hit=False,
+        escalations=0,
+    )
+
+
+def test_recorded_entries_are_read_back(tmp_path):
+    log = UsageLog(tmp_path / "usage.db")
+
+    log.record(_entry())
+
+    assert log.entries() == [_entry()]
+
+
+def test_spend_by_user_sums_cost_per_user(tmp_path):
+    log = UsageLog(tmp_path / "usage.db")
+    log.record(_entry(user="priya", cost=0.25))
+    log.record(_entry(user="priya", cost=0.5))
+    log.record(_entry(user="rohan", cost=1.0))
+
+    assert log.spend_by_user() == {"priya": 0.75, "rohan": 1.0}
+
+
+def test_spend_by_model_sums_cost_per_model(tmp_path):
+    log = UsageLog(tmp_path / "usage.db")
+    log.record(_entry(model_id="claude-haiku", cost=0.25))
+    log.record(_entry(model_id="claude-opus", cost=2.0))
+    log.record(_entry(model_id="claude-opus", cost=1.0))
+
+    assert log.spend_by_model() == {"claude-haiku": 0.25, "claude-opus": 3.0}

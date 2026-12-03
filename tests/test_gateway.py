@@ -1,5 +1,7 @@
 from tokenwise.catalog import default_catalog
+from tokenwise.estimator import Estimate, estimate_cost
 from tokenwise.gateway import Completion, Gateway
+from tokenwise.usage import UsageEntry, UsageLog
 
 
 class FakeProvider:
@@ -100,3 +102,44 @@ def test_unvalidated_results_are_not_cached():
     second = gateway.complete(task)
 
     assert second.cache_hit is False
+
+
+def test_records_usage_summed_across_escalation_attempts(tmp_path):
+    log = UsageLog(tmp_path / "usage.db")
+    gateway = Gateway(
+        FakeProvider(),
+        default_catalog(),
+        validator=lambda task, text: "claude-sonnet" in text,
+        usage_log=log,
+    )
+
+    gateway.complete("Correct the grammar in this paragraph", user="priya")
+
+    haiku, sonnet = default_catalog()[0], default_catalog()[1]
+    one_call = Estimate(input_tokens=10, output_tokens=5, reasoning_tokens=0)
+    assert log.entries() == [
+        UsageEntry(
+            user="priya",
+            category="grammar",
+            model_id="claude-sonnet",
+            input_tokens=20,
+            output_tokens=10,
+            cost_usd=estimate_cost(haiku, one_call) + estimate_cost(sonnet, one_call),
+            cache_hit=False,
+            escalations=1,
+        )
+    ]
+
+
+def test_cache_hits_are_recorded_at_zero_cost(tmp_path):
+    log = UsageLog(tmp_path / "usage.db")
+    gateway = Gateway(FakeProvider(), default_catalog(), usage_log=log)
+    task = "Correct the grammar in this paragraph"
+
+    gateway.complete(task, user="priya")
+    gateway.complete(task, user="priya")
+
+    cached = log.entries()[-1]
+    assert cached.cache_hit is True
+    assert cached.cost_usd == 0
+    assert cached.input_tokens == 0
