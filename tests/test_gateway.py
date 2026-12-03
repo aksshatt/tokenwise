@@ -122,3 +122,17 @@ def test_records_usage_summed_across_escalation_attempts(tmp_path):
             escalations=1,
         )
     ]
+
+
+def test_cache_hits_are_recorded_at_zero_cost(tmp_path):
+    log = UsageLog(tmp_path / "usage.db")
+    gateway = Gateway(FakeProvider(), default_catalog(), usage_log=log)
+    task = "Correct the grammar in this paragraph"
+
+    gateway.complete(task, user="priya")
+    gateway.complete(task, user="priya")
+
+    cached = log.entries()[-1]
+    assert cached.cache_hit is True
+    assert cached.cost_usd == 0
+    assert cached.input_tokens == 0
