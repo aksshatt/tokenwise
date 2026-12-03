@@ -1,0 +1,25 @@
+# Default model catalog.
+# Prices are placeholder values in USD per million tokens, not live vendor prices.
+# Admins should replace them with their contracted prices.
+models:
+  - id: claude-haiku
+    provider: anthropic
+    tier: lightweight
+    input_per_mtok: 1.0
+    output_per_mtok: 5.0
+    context_window: 200000
+    effort_levels: [minimal, low]
+  - id: claude-sonnet
+    provider: anthropic
+    tier: standard
+    input_per_mtok: 3.0
+    output_per_mtok: 15.0
+    context_window: 200000
+    effort_levels: [minimal, low, medium, high]
+  - id: claude-opus
+    provider: anthropic
+    tier: advanced
+    input_per_mtok: 15.0
+    output_per_mtok: 75.0
+    context_window: 200000
+    effort_levels: [low, medium, high, max]

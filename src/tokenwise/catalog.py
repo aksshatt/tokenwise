@@ -31,3 +31,10 @@ _TIER_RANK = {Tier.LIGHTWEIGHT: 0, Tier.STANDARD: 1, Tier.ADVANCED: 2}
 
 def capable_models(models: list[Model], required: Tier) -> list[Model]:
     return [m for m in models if _TIER_RANK[m.tier] >= _TIER_RANK[required]]
+
+
+_DEFAULT_CATALOG_PATH = Path(__file__).with_name("catalog.yaml")
+
+
+def default_catalog() -> list[Model]:
+    return load_catalog(_DEFAULT_CATALOG_PATH)
