@@ -1,7 +1,7 @@
 import pytest
 
 from tokenwise.catalog import Model, Tier
-from tokenwise.classifier import Effort
+from tokenwise.classifier import Effort, profile
 from tokenwise.estimator import (
     Estimate,
     estimate_cost,
@@ -81,3 +81,15 @@ def test_reasoning_estimate_follows_the_clamped_effort():
     result = recommend("Correct the grammar in this paragraph", [big])
 
     assert result.estimate.reasoning_tokens == estimate_reasoning_tokens(Effort.LOW)
+
+
+def test_recommend_uses_the_supplied_classifier():
+    catalog = [
+        _model("big", Tier.ADVANCED, 15.0, 75.0),
+        _model("small", Tier.LIGHTWEIGHT, 1.0, 5.0),
+    ]
+
+    result = recommend("anything", catalog, classifier=lambda task: profile("architecture"))
+
+    assert result.category == "architecture"
+    assert result.model_id == "big"
