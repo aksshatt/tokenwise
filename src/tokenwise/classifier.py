@@ -36,6 +36,10 @@ _RULES: list[tuple[tuple[str, ...], Classification]] = [
         ),
         Classification(category="documentation", tier=Tier.STANDARD, effort=Effort.LOW),
     ),
+    (
+        ("crud",),
+        Classification(category="crud_api", tier=Tier.STANDARD, effort=Effort.LOW),
+    ),
 ]
 
 _DEFAULT = Classification(category="general", tier=Tier.STANDARD, effort=Effort.MEDIUM)
