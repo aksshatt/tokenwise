@@ -1,7 +1,9 @@
+import pytest
+
 from tokenwise.catalog import Model, Tier
 from tokenwise.classifier import Effort
 from tokenwise.estimator import Estimate, estimate_cost, estimate_input_tokens
-from tokenwise.recommender import recommend
+from tokenwise.recommender import NoCapableModelError, recommend
 
 
 def _model(id: str, tier: Tier, input_price: float, output_price: float) -> Model:
@@ -39,3 +41,10 @@ def test_recommendation_carries_classification_estimate_and_cost():
         input_tokens=estimate_input_tokens(task), output_tokens=300, reasoning_tokens=0
     )
     assert result.estimated_cost_usd == estimate_cost(catalog[0], result.estimate)
+
+
+def test_raises_clear_error_when_no_model_meets_the_tier():
+    catalog = [_model("small", Tier.LIGHTWEIGHT, 1.0, 5.0)]
+
+    with pytest.raises(NoCapableModelError, match="advanced"):
+        recommend("Design distributed system architecture", catalog)
