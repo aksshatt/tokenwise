@@ -67,23 +67,29 @@ class Gateway:
         result = GatewayResult(text=text, model_id=model_id, attempts=attempts, validated=validated)
         if validated:
             self._cache[task] = result
-        if self._usage_log is not None:
-            self._usage_log.record(
-                UsageEntry(
-                    user=user,
-                    category=recommendation.category,
-                    model_id=model_id,
-                    input_tokens=sum(c.input_tokens for c in completions),
-                    output_tokens=sum(c.output_tokens for c in completions),
-                    cost_usd=sum(
-                        estimate_cost(self._model(m), _billed(c))
-                        for m, c in zip(attempts, completions, strict=True)
-                    ),
-                    cache_hit=False,
-                    escalations=len(attempts) - 1,
-                )
-            )
+        self._record(user, recommendation.category, attempts, completions)
         return result
+
+    def _record(
+        self, user: str, category: str, attempts: list[str], completions: list[Completion]
+    ) -> None:
+        if self._usage_log is None:
+            return
+        self._usage_log.record(
+            UsageEntry(
+                user=user,
+                category=category,
+                model_id=attempts[-1],
+                input_tokens=sum(c.input_tokens for c in completions),
+                output_tokens=sum(c.output_tokens for c in completions),
+                cost_usd=sum(
+                    estimate_cost(self._model(m), _billed(c))
+                    for m, c in zip(attempts, completions, strict=True)
+                ),
+                cache_hit=False,
+                escalations=len(attempts) - 1,
+            )
+        )
 
     def _model(self, model_id: str) -> Model:
         return next(m for m in self._catalog if m.id == model_id)
