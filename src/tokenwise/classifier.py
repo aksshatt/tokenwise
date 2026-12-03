@@ -40,6 +40,14 @@ _RULES: list[tuple[tuple[str, ...], Classification]] = [
         ("crud",),
         Classification(category="crud_api", tier=Tier.STANDARD, effort=Effort.LOW),
     ),
+    (
+        (
+            "ui bug",
+            "css",
+            "button",
+        ),
+        Classification(category="ui_bug", tier=Tier.STANDARD, effort=Effort.LOW),
+    ),
 ]
 
 _DEFAULT = Classification(category="general", tier=Tier.STANDARD, effort=Effort.MEDIUM)
