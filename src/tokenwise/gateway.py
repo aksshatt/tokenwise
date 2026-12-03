@@ -51,19 +51,21 @@ class Gateway:
         recommendation = recommend(task, self._catalog)
         model_id = recommendation.model_id
         attempts = [model_id]
-        text = self._provider.complete(model_id, task).text
-        validated = self._validator(task, text)
+        text, validated = self._attempt(model_id, task)
         tier = recommendation.tier
         while not validated and tier != _TIERS[-1] and len(attempts) <= self._max_escalations:
             tier = _TIERS[_TIERS.index(tier) + 1]
             model_id = self._cheapest(tier).id
             attempts.append(model_id)
-            text = self._provider.complete(model_id, task).text
-            validated = self._validator(task, text)
+            text, validated = self._attempt(model_id, task)
         result = GatewayResult(text=text, model_id=model_id, attempts=attempts, validated=validated)
         if validated:
             self._cache[task] = result
         return result
+
+    def _attempt(self, model_id: str, task: str) -> tuple[str, bool]:
+        text = self._provider.complete(model_id, task).text
+        return text, self._validator(task, text)
 
     def _cheapest(self, tier: Tier) -> Model:
         return min(
