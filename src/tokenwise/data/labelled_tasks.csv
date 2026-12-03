@@ -1,0 +1,93 @@
+text,category
+Correct the grammar in this paragraph,grammar
+Proofread my cover letter,grammar
+Fix the typos in this email,grammar
+Polish the wording of this message,grammar
+Make this sentence sound more natural,grammar
+Check spelling and punctuation in the release notes,grammar
+Rewrite this paragraph so it reads smoothly,grammar
+Fix the tense errors in my blog post,grammar
+Improve the phrasing of this Slack update,grammar
+Clean up the language in this customer reply,grammar
+Is this sentence grammatically correct,grammar
+Rename variable usr to user,rename
+Change the method name calc to calculate_total,rename
+Rename the OrderService class to CheckoutService,rename
+Use snake_case for these variable names,rename
+Change all occurrences of tmp to buffer in this file,rename
+Give this function a clearer name,rename
+Rename the column created to created_at in the model,rename
+Replace the abbreviation cfg with config,rename
+Rename the test file to match the class,rename
+Update the constant MAX to MAX_RETRIES,rename
+Generate documentation for the billing module,documentation
+Write docstrings for these Python functions,documentation
+Create a README for this project,documentation
+Explain this API in a markdown guide,documentation
+Write usage examples for the CLI,documentation
+Add inline comments explaining this algorithm,documentation
+Document the environment variables the app needs,documentation
+Write a setup guide for new developers,documentation
+Produce API reference docs for these endpoints,documentation
+Summarise what this module does for the wiki,documentation
+Generate a CRUD API for products,crud_api
+Build create read update delete endpoints for orders,crud_api
+Scaffold a REST resource for customers,crud_api
+Add endpoints to list and edit invoices,crud_api
+Create a controller with index show create update destroy,crud_api
+Make a basic REST API for blog posts,crud_api
+Add a new resource for categories with validations,crud_api
+Expose the inventory table through a JSON API,crud_api
+Write endpoints to add and remove cart items,crud_api
+Generate model controller and routes for tags,crud_api
+Fix a simple UI bug on the login button,ui_bug
+The navbar overlaps the page title on mobile,ui_bug
+Center the modal on the screen,ui_bug
+The dropdown menu is cut off at the bottom,ui_bug
+Fix the misaligned icons in the header,ui_bug
+The submit button stays disabled after typing,ui_bug
+Text overflows the card on small screens,ui_bug
+Change the colour of the error message to red,ui_bug
+The tooltip appears behind the sidebar,ui_bug
+Fix the padding on the settings form,ui_bug
+Debug complex backend logic in the payment service,complex_debug
+Find why orders are charged twice under load,complex_debug
+Investigate a race condition in the job queue,complex_debug
+Track down a memory leak in the worker process,complex_debug
+Why does this transaction deadlock intermittently,complex_debug
+Figure out why refunds fail only in production,complex_debug
+Diagnose the intermittent timeout in the sync service,complex_debug
+Find the root cause of data corruption in the importer,complex_debug
+Users see each other's sessions sometimes; investigate,complex_debug
+Explain why the cache returns stale prices after deploys,complex_debug
+Analyze the entire repository for dead code,repo_analysis
+Review the whole codebase for security issues,repo_analysis
+Map all the dependencies between modules in this project,repo_analysis
+Find every place we call the payments API across the project,repo_analysis
+Audit the monorepo for duplicated logic,repo_analysis
+Give me an overview of how this large project is structured,repo_analysis
+Identify the slowest parts of the application across all services,repo_analysis
+Plan a migration of the whole app from Rails 6 to Rails 8,repo_analysis
+Check all models for missing database indexes,repo_analysis
+List the technical debt across every service,repo_analysis
+Design distributed system architecture for orders,architecture
+Design a scalable notification service for millions of users,architecture
+Propose an event driven design for inventory updates,architecture
+How should we split this monolith into services,architecture
+Design a multi region failover strategy,architecture
+Plan the data model and sharding for a chat app,architecture
+Choose between Kafka and a database queue for our workload,architecture
+Design a rate limiter used by all our APIs,architecture
+Architect a payroll system with audit and approvals,architecture
+Design caching layers for a high traffic product catalog,architecture
+Tell me something interesting,general
+What is the capital of France,general
+Give me ideas for a team outing,general
+Summarise this news article,general
+Translate this sentence into Hindi,general
+Write a short poem about monsoon,general
+What are the pros and cons of remote work,general
+Help me plan my week,general
+Explain how compound interest works,general
+Draft a polite leave request,general
+Suggest names for a coffee shop,general

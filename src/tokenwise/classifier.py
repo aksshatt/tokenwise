@@ -56,3 +56,10 @@ def classify(task: str) -> Classification:
         if any(keyword in text for keyword in keywords):
             return result
     return _DEFAULT
+
+
+_PROFILES = {result.category: result for _, result in _RULES} | {_DEFAULT.category: _DEFAULT}
+
+
+def profile(category: str) -> Classification:
+    return _PROFILES[category]

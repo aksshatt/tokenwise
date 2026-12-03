@@ -75,3 +75,9 @@ def test_tokenwise_console_script_points_at_cli_main():
     scripts = entry_points(group="console_scripts")
 
     assert scripts["tokenwise"].value == "tokenwise.cli:main"
+
+
+def test_analyze_uses_ml_classifier_for_wording_the_rules_miss(capsys):
+    main(["analyze", "Please proofread this paragraph for spelling mistakes"])
+
+    assert json.loads(capsys.readouterr().out)["category"] == "grammar"

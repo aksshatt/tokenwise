@@ -4,6 +4,7 @@ import sys
 from collections.abc import Callable
 
 from tokenwise.catalog import Model, default_catalog
+from tokenwise.ml_classifier import default_hybrid
 from tokenwise.recommender import recommend
 
 
@@ -35,7 +36,7 @@ def main(
     catalog = default_catalog() if catalog is None else catalog
     if args.command == "run":
         catalog = [m for m in catalog if args.tool in m.cli_models]
-    recommendation = recommend(args.task, catalog)
+    recommendation = recommend(args.task, catalog, classifier=default_hybrid().classify)
     if args.command == "analyze":
         print(recommendation.model_dump_json(indent=2))
         return 0

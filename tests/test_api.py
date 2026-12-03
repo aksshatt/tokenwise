@@ -26,3 +26,11 @@ def test_analyze_rejects_blank_task():
     response = TestClient(app).post("/v1/analyze", json={"task": "   "})
 
     assert response.status_code == 422
+
+
+def test_analyze_uses_ml_classifier_for_wording_the_rules_miss():
+    response = TestClient(app).post(
+        "/v1/analyze", json={"task": "Please proofread this paragraph for spelling mistakes"}
+    )
+
+    assert response.json()["category"] == "grammar"

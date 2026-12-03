@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel, StringConstraints
 
 from tokenwise.catalog import default_catalog
+from tokenwise.ml_classifier import default_hybrid
 from tokenwise.recommender import Recommendation, recommend
 
 app = FastAPI(title="TokenWise")
@@ -20,4 +21,4 @@ def health() -> dict[str, str]:
 
 @app.post("/v1/analyze")
 def analyze(request: AnalyzeRequest) -> Recommendation:
-    return recommend(request.task, default_catalog())
+    return recommend(request.task, default_catalog(), classifier=default_hybrid().classify)

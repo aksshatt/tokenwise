@@ -1,5 +1,5 @@
 from tokenwise.catalog import Tier
-from tokenwise.classifier import Classification, Effort, classify
+from tokenwise.classifier import Classification, Effort, classify, profile
 
 
 def test_grammar_fix_is_lightweight_with_minimal_effort():
@@ -54,3 +54,10 @@ def test_architecture_design_is_advanced_with_high_effort():
     assert classify("Design distributed system architecture for orders") == Classification(
         category="architecture", tier=Tier.ADVANCED, effort=Effort.HIGH
     )
+
+
+def test_profile_maps_category_to_its_tier_and_effort():
+    assert profile("complex_debug") == Classification(
+        category="complex_debug", tier=Tier.ADVANCED, effort=Effort.HIGH
+    )
+    assert profile("general") == classify("Tell me something interesting")
