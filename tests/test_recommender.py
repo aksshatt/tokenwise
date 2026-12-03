@@ -33,6 +33,14 @@ def test_recommends_cheapest_model_that_meets_the_task_tier():
     assert recommend("Fix a simple UI bug on the login button", catalog).model_id == "mid"
 
 
+def test_ranks_candidates_by_cost_at_their_supported_effort():
+    expensive_minimum = _model("high-effort", Tier.STANDARD, 1, 1).model_copy(
+        update={"effort_levels": ["high"]}
+    )
+    flexible = _model("flexible", Tier.STANDARD, 2, 2)
+    assert recommend("Correct grammar", [expensive_minimum, flexible]).model_id == "flexible"
+
+
 def test_recommendation_carries_classification_estimate_and_cost():
     catalog = [_model("small", Tier.LIGHTWEIGHT, 1.0, 5.0)]
     task = "Correct the grammar in this paragraph"
