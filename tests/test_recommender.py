@@ -48,3 +48,11 @@ def test_raises_clear_error_when_no_model_meets_the_tier():
 
     with pytest.raises(NoCapableModelError, match="advanced"):
         recommend("Design distributed system architecture", catalog)
+
+
+def test_effort_is_raised_to_the_nearest_level_the_model_supports():
+    big = _model("big", Tier.ADVANCED, 15.0, 75.0).model_copy(
+        update={"effort_levels": ["low", "medium", "high"]}
+    )
+
+    assert recommend("Correct the grammar in this paragraph", [big]).effort == Effort.LOW
