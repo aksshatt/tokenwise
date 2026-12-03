@@ -39,3 +39,7 @@ class UsageLog:
     def entries(self) -> list[UsageEntry]:
         rows = self._db.execute(f"SELECT {', '.join(_COLUMNS)} FROM usage ORDER BY id")
         return [UsageEntry(**dict(zip(_COLUMNS, row, strict=True))) for row in rows]
+
+    def spend_by_user(self) -> dict[str, float]:
+        rows = self._db.execute("SELECT user, SUM(cost_usd) FROM usage GROUP BY user ORDER BY user")
+        return dict(rows.fetchall())
