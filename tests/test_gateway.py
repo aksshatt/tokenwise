@@ -61,3 +61,13 @@ def test_keeps_escalating_until_validation_passes():
 
     assert result.attempts == ["claude-haiku", "claude-sonnet", "claude-opus"]
     assert result.validated is True
+
+
+def test_stops_at_the_top_tier_and_reports_unvalidated_result():
+    provider = FakeProvider()
+    gateway = Gateway(provider, default_catalog(), validator=lambda task, text: False)
+
+    result = gateway.complete("Correct the grammar in this paragraph")
+
+    assert result.attempts == ["claude-haiku", "claude-sonnet", "claude-opus"]
+    assert result.validated is False
