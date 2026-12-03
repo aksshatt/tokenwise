@@ -3,7 +3,7 @@ from typing import Protocol
 
 from pydantic import BaseModel
 
-from tokenwise.catalog import Model, Tier, capable_models
+from tokenwise.catalog import Model, Tier
 from tokenwise.recommender import recommend
 
 
@@ -52,10 +52,14 @@ class Gateway:
         model_id = recommendation.model_id
         attempts = [model_id]
         text, validated = self._attempt(model_id, task)
-        tier = recommendation.tier
-        while not validated and tier != _TIERS[-1] and len(attempts) <= self._max_escalations:
-            tier = _TIERS[_TIERS.index(tier) + 1]
-            model_id = self._cheapest(tier).id
+        initial_tier = next(model.tier for model in self._catalog if model.id == model_id)
+        for tier in _TIERS[_TIERS.index(initial_tier) + 1 :]:
+            if validated or len(attempts) > self._max_escalations:
+                break
+            candidates = [model for model in self._catalog if model.tier == tier]
+            if not candidates:
+                continue
+            model_id = min(candidates, key=lambda m: m.input_per_mtok + m.output_per_mtok).id
             attempts.append(model_id)
             text, validated = self._attempt(model_id, task)
         result = GatewayResult(text=text, model_id=model_id, attempts=attempts, validated=validated)
@@ -66,9 +70,3 @@ class Gateway:
     def _attempt(self, model_id: str, task: str) -> tuple[str, bool]:
         text = self._provider.complete(model_id, task).text
         return text, self._validator(task, text)
-
-    def _cheapest(self, tier: Tier) -> Model:
-        return min(
-            capable_models(self._catalog, tier),
-            key=lambda m: m.input_per_mtok + m.output_per_mtok,
-        )
