@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usage report · TokenWise</title><script type="module" src="/turbo.js"></script>
+<style>
+body{margin:0;background:#f4f6f4;color:#182f29;font:16px/1.5 system-ui,sans-serif}main{max-width:60rem;margin:auto;padding:3rem 1.2rem}
+header,section{margin-bottom:2rem}h1{font-size:clamp(2rem,6vw,3.6rem);margin:.1rem 0}h2{font-size:1.15rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem}
+article{background:white;border:1px solid #cbd8d2;border-radius:10px;padding:1.2rem}
+strong{font-size:2rem;font-variant-numeric:tabular-nums}table{width:100%;border-collapse:collapse}
+th,td{padding:.45rem 0;text-align:left;border-bottom:1px solid #e0e6e2}td:last-child,th:last-child{text-align:right}
+a{color:#075b47}small{color:#435a52}turbo-frame{display:block}
+</style></head><body><main><header>TokenWise<h1>Usage report</h1>
+<small>Gateway activity · USD at catalog prices</small></header>
+<turbo-frame id="report"><section class="grid">
+<article><h2>Total spend</h2><strong><%= number_to_currency(@users.values.sum, precision: 4) %></strong></article>
+<article><h2>Estimated savings</h2><strong><%= number_to_currency(@savings, precision: 4) %></strong>
+<p><small>Compared with one advanced call per request. Requests without a baseline: <%= @unpriced %>.</small></p></article>
+</section><section class="grid">
+<% {"User" => @users, "Final model" => @models}.each do |label, amounts| %>
+<article><h2>Spend by <%= label.downcase %></h2>
+<% if amounts.empty? %><p>No recorded usage.</p><% else %>
+<table><thead><tr><th><%= label %></th><th>USD</th></tr></thead><tbody>
+<% amounts.each do |name, amount| %><tr><td><%= name %></td><td><%= number_to_currency(amount, precision: 4) %></td></tr><% end %>
+</tbody></table><% end %></article><% end %></section>
+<a href="/" data-turbo-frame="report">Refresh report</a></turbo-frame></main></body></html>
