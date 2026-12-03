@@ -1,4 +1,6 @@
-from tokenwise.cli import build_claude_command
+import json
+
+from tokenwise.cli import build_claude_command, main
 
 
 def test_claude_command_passes_model_alias_and_task():
@@ -8,3 +10,10 @@ def test_claude_command_passes_model_alias_and_task():
         "haiku",
         "Fix the typo",
     ]
+
+
+def test_analyze_prints_recommendation_json(capsys):
+    exit_code = main(["analyze", "Correct the grammar in this paragraph"])
+
+    assert exit_code == 0
+    assert json.loads(capsys.readouterr().out)["model_id"] == "claude-haiku"
