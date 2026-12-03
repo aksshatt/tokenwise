@@ -59,3 +59,12 @@ def test_run_only_considers_models_available_in_the_tool():
     )
 
     assert launched == [build_claude_command("ok", "Correct the grammar in this paragraph")]
+
+
+def test_run_prints_plan_with_model_effort_and_cost_before_launch(capsys):
+    main(["run", "claude", "Correct the grammar in this paragraph"], runner=lambda _: 0)
+
+    err = capsys.readouterr().err
+    assert "model: haiku" in err
+    assert "effort: minimal" in err
+    assert "estimated cost: $" in err
