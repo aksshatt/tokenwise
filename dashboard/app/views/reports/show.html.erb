@@ -16,10 +16,17 @@ a{color:#075b47}small{color:#435a52}turbo-frame{display:block}
 <article><h2>Estimated savings</h2><strong><%= number_to_currency(@savings, precision: 4) %></strong>
 <p><small>Compared with one advanced call per request. Requests without a baseline: <%= @unpriced %>.</small></p></article>
 </section><section class="grid">
-<% {"User" => @users, "Final model" => @models}.each do |label, amounts| %>
+<% {"User" => @users, "Team" => @teams, "Final model" => @models}.each do |label, amounts| %>
 <article><h2>Spend by <%= label.downcase %></h2>
 <% if amounts.empty? %><p>No recorded usage.</p><% else %>
 <table><thead><tr><th><%= label %></th><th>USD</th></tr></thead><tbody>
 <% amounts.each do |name, amount| %><tr><td><%= name %></td><td><%= number_to_currency(amount, precision: 4) %></td></tr><% end %>
 </tbody></table><% end %></article><% end %></section>
+<section><h2>Monthly budgets</h2>
+<% if @budget_rows.empty? %><p>No budgets configured.</p><% else %>
+<article><table><thead><tr><th>Scope</th><th>Spend</th><th>Limit</th><th>Status</th></tr></thead><tbody>
+<% @budget_rows.each do |scope, name, spend, limit, threshold| %>
+<tr><td><%= scope.capitalize %> · <%= name %></td><td><%= number_to_currency(spend, precision: 4) %></td>
+<td><%= number_to_currency(limit) %></td><td><%= threshold ? "#{threshold}% threshold reached" : "Within budget" %></td></tr>
+<% end %></tbody></table></article><small>Current UTC month. Only dated requests count toward budgets.</small><% end %></section>
 <a href="/" data-turbo-frame="report">Refresh report</a></turbo-frame></main></body></html>
