@@ -2,7 +2,7 @@ import argparse
 import subprocess
 from collections.abc import Callable
 
-from tokenwise.catalog import default_catalog
+from tokenwise.catalog import Model, default_catalog
 from tokenwise.recommender import recommend
 
 
@@ -26,10 +26,14 @@ def _run_subprocess(command: list[str]) -> int:
 
 
 def main(
-    argv: list[str] | None = None, runner: Callable[[list[str]], int] = _run_subprocess
+    argv: list[str] | None = None,
+    runner: Callable[[list[str]], int] = _run_subprocess,
+    catalog: list[Model] | None = None,
 ) -> int:
     args = _parser().parse_args(argv)
-    catalog = default_catalog()
+    catalog = default_catalog() if catalog is None else catalog
+    if args.command == "run":
+        catalog = [m for m in catalog if args.tool in m.cli_models]
     recommendation = recommend(args.task, catalog)
     if args.command == "analyze":
         print(recommendation.model_dump_json(indent=2))
