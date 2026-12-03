@@ -51,6 +51,13 @@ def test_escalates_to_next_tier_when_validation_fails():
     assert result.validated is True
 
 
+def test_escalation_attempts_each_available_stronger_tier_only_once():
+    small, _, big = default_catalog()
+    provider = FakeProvider()
+    gateway = Gateway(provider, [small, big], validator=lambda task, text: False)
+    assert gateway.complete("Correct the grammar").attempts == [small.id, big.id]
+
+
 def test_keeps_escalating_until_validation_passes():
     provider = FakeProvider()
     gateway = Gateway(
