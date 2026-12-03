@@ -48,3 +48,9 @@ def test_repository_analysis_is_advanced_with_high_effort():
     assert classify("Analyze the entire repository for dead code") == Classification(
         category="repo_analysis", tier=Tier.ADVANCED, effort=Effort.HIGH
     )
+
+
+def test_architecture_design_is_advanced_with_high_effort():
+    assert classify("Design distributed system architecture for orders") == Classification(
+        category="architecture", tier=Tier.ADVANCED, effort=Effort.HIGH
+    )
