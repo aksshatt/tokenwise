@@ -1,7 +1,9 @@
+from collections.abc import Callable
+
 from pydantic import BaseModel
 
 from tokenwise.catalog import Model, Tier, capable_models
-from tokenwise.classifier import Effort, classify
+from tokenwise.classifier import Classification, Effort, classify
 from tokenwise.estimator import (
     Estimate,
     estimate_cost,
@@ -35,8 +37,12 @@ def _supported_effort(requested: Effort, levels: list[str]) -> Effort:
     return next(at_or_above, supported[-1])
 
 
-def recommend(task: str, catalog: list[Model]) -> Recommendation:
-    classification = classify(task)
+def recommend(
+    task: str,
+    catalog: list[Model],
+    classifier: Callable[[str], Classification] = classify,
+) -> Recommendation:
+    classification = classifier(task)
     estimate = Estimate(
         input_tokens=estimate_input_tokens(task),
         output_tokens=estimate_output_tokens(classification.tier),
