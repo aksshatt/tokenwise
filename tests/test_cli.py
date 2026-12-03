@@ -1,5 +1,6 @@
 import json
 
+from tokenwise.catalog import Model, Tier
 from tokenwise.cli import build_claude_command, main
 
 
@@ -29,3 +30,32 @@ def test_run_claude_launches_claude_code_with_recommended_alias():
 
     assert exit_code == 0
     assert launched == [build_claude_command("haiku", "Correct the grammar in this paragraph")]
+
+
+def _model(id: str, tier: Tier, price: float, cli_models: dict[str, str]) -> Model:
+    return Model(
+        id=id,
+        provider="acme",
+        tier=tier,
+        input_per_mtok=price,
+        output_per_mtok=price,
+        context_window=200_000,
+        effort_levels=["minimal", "low", "medium", "high"],
+        cli_models=cli_models,
+    )
+
+
+def test_run_only_considers_models_available_in_the_tool():
+    catalog = [
+        _model("cheap-elsewhere", Tier.LIGHTWEIGHT, 0.1, {}),
+        _model("claude-ok", Tier.LIGHTWEIGHT, 1.0, {"claude": "ok"}),
+    ]
+    launched = []
+
+    main(
+        ["run", "claude", "Correct the grammar in this paragraph"],
+        runner=lambda command: launched.append(command) or 0,
+        catalog=catalog,
+    )
+
+    assert launched == [build_claude_command("ok", "Correct the grammar in this paragraph")]
