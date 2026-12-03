@@ -1,4 +1,6 @@
 from tokenwise.catalog import Model, Tier
+from tokenwise.classifier import Effort
+from tokenwise.estimator import Estimate, estimate_cost, estimate_input_tokens
 from tokenwise.recommender import recommend
 
 
@@ -22,3 +24,18 @@ def test_recommends_cheapest_model_that_meets_the_task_tier():
     ]
 
     assert recommend("Fix a simple UI bug on the login button", catalog).model_id == "mid"
+
+
+def test_recommendation_carries_classification_estimate_and_cost():
+    catalog = [_model("small", Tier.LIGHTWEIGHT, 1.0, 5.0)]
+    task = "Correct the grammar in this paragraph"
+
+    result = recommend(task, catalog)
+
+    assert result.category == "grammar"
+    assert result.tier == Tier.LIGHTWEIGHT
+    assert result.effort == Effort.MINIMAL
+    assert result.estimate == Estimate(
+        input_tokens=estimate_input_tokens(task), output_tokens=300, reasoning_tokens=0
+    )
+    assert result.estimated_cost_usd == estimate_cost(catalog[0], result.estimate)
