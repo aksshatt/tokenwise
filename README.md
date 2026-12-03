@@ -7,7 +7,17 @@ See [PRD.md](PRD.md) for the full product requirements.
 ## Status
 
 Week 1: rules-based classifier, model catalog, estimator, `POST /v1/analyze`.
-Week 2 (in progress): effort clamping, CLI wrapper, gateway, usage log, ML classifier.
+Week 2: effort clamping, CLI wrapper, gateway core (cache + escalation), usage log, hybrid ML classifier.
+
+### Classifier accuracy (5-fold CV, 92 hand-labelled tasks)
+
+| Classifier | Accuracy |
+|---|---|
+| Keyword rules | 28% |
+| ML (TF-IDF + logistic regression) | 61% |
+| Hybrid (ML if confidence ≥ 0.2, else rules) | 64% |
+
+The dataset is small; more labelled tasks are the next lever.
 
 ## Quick start
 
