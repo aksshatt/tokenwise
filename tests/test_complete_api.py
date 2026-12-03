@@ -1,0 +1,70 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from tokenwise import api
+from tokenwise.gateway import Completion
+from tokenwise.usage import UsageLog
+
+
+class FakeProvider:
+    def __init__(self):
+        self.calls = []
+
+    def complete(self, model_id, prompt):
+        self.calls.append((model_id, prompt))
+        return Completion(text="Corrected.", input_tokens=9, output_tokens=3)
+
+
+@pytest.fixture
+def completion_client(monkeypatch, tmp_path):
+    fake = FakeProvider()
+    monkeypatch.setenv("TOKENWISE_USAGE_DB", str(tmp_path / "usage.db"))
+    monkeypatch.setitem(api.app.dependency_overrides, api.get_provider, lambda: fake)
+    with TestClient(api.app) as client:
+        yield client, fake
+
+
+def test_complete_routes_task_to_injected_provider(completion_client):
+    client, provider = completion_client
+    task = "Correct the grammar in this paragraph"
+    response = client.post("/v1/complete", json={"task": task, "user": "priya"})
+
+    assert response.status_code == 200
+    assert provider.calls == [("claude-haiku", task)]
+    assert response.json() == {
+        "text": "Corrected.",
+        "model_id": "claude-haiku",
+        "attempts": ["claude-haiku"],
+        "validated": True,
+        "cache_hit": False,
+    }
+
+
+def test_complete_records_usage_in_configured_database(completion_client, tmp_path):
+    client, _ = completion_client
+    response = client.post("/v1/complete", json={"task": "Correct the grammar", "user": "priya"})
+
+    assert response.status_code == 200
+    path = tmp_path / "usage.db"
+    assert path.is_file()
+    (entry,) = UsageLog(path).entries()
+    assert (entry.user, entry.model_id, entry.input_tokens, entry.output_tokens) == (
+        "priya",
+        "claude-haiku",
+        9,
+        3,
+    )
+
+
+def test_repeat_completion_is_served_from_cache_and_logged(completion_client, tmp_path):
+    client, provider = completion_client
+    payload = {"task": "Correct the grammar", "user": "priya"}
+
+    client.post("/v1/complete", json=payload).raise_for_status()
+    repeat = client.post("/v1/complete", json=payload)
+
+    assert repeat.json()["cache_hit"] is True
+    assert len(provider.calls) == 1
+    first, second = UsageLog(tmp_path / "usage.db").entries()
+    assert first.cost_usd > 0
+    assert second.cache_hit and second.cost_usd == 0

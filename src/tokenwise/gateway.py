@@ -42,13 +42,14 @@ class Gateway:
         validator: Validator = lambda task, text: True,
         max_escalations: int = 2,
         usage_log: UsageLog | None = None,
+        cache: dict[str, GatewayResult] | None = None,
     ) -> None:
         self._usage_log = usage_log
         self._max_escalations = max_escalations
         self._provider = provider
         self._catalog = catalog
         self._validator = validator
-        self._cache: dict[str, GatewayResult] = {}
+        self._cache = cache if cache is not None else {}
 
     def complete(self, task: str, user: str = "anonymous") -> GatewayResult:
         if task in self._cache:

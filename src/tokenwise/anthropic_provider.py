@@ -56,3 +56,6 @@ class AnthropicProvider:
             input_tokens=message["usage"]["input_tokens"],
             output_tokens=message["usage"]["output_tokens"],
         )
+
+    def close(self) -> None:
+        self._client.close()

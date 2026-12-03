@@ -43,6 +43,23 @@ curl -s -X POST localhost:8000/v1/analyze \
 }
 ```
 
+## Gateway completions
+
+Set `ANTHROPIC_API_KEY` in the API server environment. To choose where SQLite stores usage, set
+`TOKENWISE_USAGE_DB` to a writable file path. It defaults to `tokenwise-usage.db` in the server's
+working directory.
+
+```bash
+curl -s -X POST localhost:8000/v1/complete \
+  -H 'content-type: application/json' \
+  -d '{"task": "Correct the grammar in this paragraph", "user": "priya"}'
+```
+
+A cache miss sends the task to Anthropic and can incur charges. The response contains `text`,
+`model_id`, `attempts`, `validated`, and `cache_hit`. The default gateway validator accepts every
+completion. The cache matches exact task text across users in one server process and clears on
+restart. SQLite records usage under the supplied user label, including cache hits at zero cost.
+
 ## CLI
 
 ```bash

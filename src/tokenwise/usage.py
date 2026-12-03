@@ -28,6 +28,9 @@ class UsageLog:
             "cache_hit INTEGER, escalations INTEGER)"
         )
 
+    def close(self) -> None:
+        self._db.close()
+
     def record(self, entry: UsageEntry) -> None:
         placeholders = ", ".join("?" for _ in _COLUMNS)
         with self._db:
