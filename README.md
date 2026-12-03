@@ -4,10 +4,27 @@ Universal AI optimization layer: before a task runs, TokenWise recommends the ch
 
 See [PRD.md](PRD.md) for the full product requirements.
 
+[Demo walkthrough](docs/demo.md) · [Demo video](docs/media/tokenwise-demo.mp4) · [Answer benchmark](docs/quality.md)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    CLI[CLI or analyze API] --> R[Hybrid classifier and recommender]
+    R --> P[Model, effort and cost estimate]
+    C[Completion API] --> G[Gateway with rules-based routing]
+    G --> K[Exact cache]
+    G --> A[Anthropic Messages]
+    G --> L[(SQLite usage log)]
+    L --> U[Usage and savings API]
+    L --> D[Rails and Hotwire dashboard]
+```
+
 ## Status
 
 Week 1: rules-based classifier, model catalog, estimator, `POST /v1/analyze`.
 Week 2: effort clamping, CLI wrapper, gateway core (cache + escalation), usage log, hybrid ML classifier.
+Week 3: Anthropic completions, usage and savings API, benchmark, Docker Compose, and Rails reporting.
 
 ### Classifier accuracy (5-fold CV, 92 hand-labelled tasks)
 
@@ -91,7 +108,7 @@ same predicted token counts and the catalog's placeholder prices.
 |---:|---:|---:|---:|---:|
 | 200 | 151/200 | $88.076529 | $110.618325 | $22.541796 |
 
-Answer quality: unmeasured (offline).
+A separate 18-call Claude Code evaluation scored **191/200** exact answers for routed models and **200/200** for always advanced. See the [batched evaluation method and limitations](docs/quality.md).
 
 The estimated reduction is 20.38%. To score answers against the fixture keys, configure
 `ANTHROPIC_API_KEY` and explicitly run `uv run tokenwise benchmark --live` (400 paid
