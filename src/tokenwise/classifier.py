@@ -19,5 +19,19 @@ class Classification(BaseModel):
     effort: Effort
 
 
+_RULES: list[tuple[tuple[str, ...], Classification]] = [
+    (
+        ("grammar",),
+        Classification(category="grammar", tier=Tier.LIGHTWEIGHT, effort=Effort.MINIMAL),
+    ),
+]
+
+_DEFAULT = Classification(category="general", tier=Tier.STANDARD, effort=Effort.MEDIUM)
+
+
 def classify(task: str) -> Classification:
-    return Classification(category="grammar", tier=Tier.LIGHTWEIGHT, effort=Effort.MINIMAL)
+    text = task.lower()
+    for keywords, result in _RULES:
+        if any(keyword in text for keyword in keywords):
+            return result
+    return _DEFAULT
