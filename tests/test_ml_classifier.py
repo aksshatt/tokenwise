@@ -1,3 +1,5 @@
+from sklearn.model_selection import StratifiedKFold
+
 from tokenwise.classifier import classify, profile
 from tokenwise.ml_classifier import HybridClassifier, MlClassifier, load_examples
 
@@ -47,3 +49,20 @@ def test_hybrid_falls_back_to_rules_when_not_confident():
     hybrid = HybridClassifier(StubModel("architecture", 0.1), threshold=0.2)
 
     assert hybrid.classify("Rename variable usr to user") == classify("Rename variable usr to user")
+
+
+def test_hybrid_beats_rules_on_held_out_examples():
+    """Quality gate: guards measured accuracy (hybrid ~64% vs rules ~28%, 5-fold CV)."""
+    examples = load_examples()
+    labels = [category for _, category in examples]
+    hybrid_hits = rules_hits = 0
+    for train, test in StratifiedKFold(5, shuffle=True, random_state=0).split(examples, labels):
+        hybrid = HybridClassifier(MlClassifier.train([examples[i] for i in train]))
+        for i in test:
+            text, category = examples[i]
+            hybrid_hits += hybrid.classify(text).category == category
+            rules_hits += classify(text).category == category
+
+    hybrid_accuracy, rules_accuracy = hybrid_hits / len(examples), rules_hits / len(examples)
+    assert hybrid_accuracy >= 0.55
+    assert hybrid_accuracy - rules_accuracy >= 0.25
