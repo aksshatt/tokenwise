@@ -18,3 +18,9 @@ def test_rename_is_lightweight_with_minimal_effort():
     assert classify("Rename variable usr to user") == Classification(
         category="rename", tier=Tier.LIGHTWEIGHT, effort=Effort.MINIMAL
     )
+
+
+def test_documentation_is_standard_with_low_effort():
+    assert classify("Generate documentation for the billing module") == Classification(
+        category="documentation", tier=Tier.STANDARD, effort=Effort.LOW
+    )
