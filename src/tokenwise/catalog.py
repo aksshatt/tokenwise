@@ -14,6 +14,7 @@ class Tier(StrEnum):
 class Model(BaseModel):
     id: str
     provider: str
+    api_model_id: str | None = None
     tier: Tier
     input_per_mtok: float
     output_per_mtok: float

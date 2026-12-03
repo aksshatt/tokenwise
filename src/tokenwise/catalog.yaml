@@ -5,6 +5,7 @@ models:
   - id: claude-haiku
     cli_models: {claude: haiku}
     provider: anthropic
+    api_model_id: claude-haiku-5-5
     tier: lightweight
     input_per_mtok: 1.0
     output_per_mtok: 5.0
@@ -13,6 +14,7 @@ models:
   - id: claude-sonnet
     cli_models: {claude: sonnet}
     provider: anthropic
+    api_model_id: claude-sonnet-5-5
     tier: standard
     input_per_mtok: 3.0
     output_per_mtok: 15.0
@@ -21,6 +23,7 @@ models:
   - id: claude-opus
     cli_models: {claude: opus}
     provider: anthropic
+    api_model_id: claude-opus-5-5
     tier: advanced
     input_per_mtok: 15.0
     output_per_mtok: 75.0
