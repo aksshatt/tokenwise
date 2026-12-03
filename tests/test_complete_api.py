@@ -54,3 +54,17 @@ def test_complete_records_usage_in_configured_database(completion_client, tmp_pa
         9,
         3,
     )
+
+
+def test_repeat_completion_is_served_from_cache_and_logged(completion_client, tmp_path):
+    client, provider = completion_client
+    payload = {"task": "Correct the grammar", "user": "priya"}
+
+    client.post("/v1/complete", json=payload).raise_for_status()
+    repeat = client.post("/v1/complete", json=payload)
+
+    assert repeat.json()["cache_hit"] is True
+    assert len(provider.calls) == 1
+    first, second = UsageLog(tmp_path / "usage.db").entries()
+    assert first.cost_usd > 0
+    assert second.cache_hit and second.cost_usd == 0
