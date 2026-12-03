@@ -4,7 +4,9 @@ from typing import Protocol
 from pydantic import BaseModel
 
 from tokenwise.catalog import Model, Tier, capable_models
+from tokenwise.estimator import Estimate, estimate_cost
 from tokenwise.recommender import recommend
+from tokenwise.usage import UsageEntry, UsageLog
 
 
 class Completion(BaseModel):
@@ -38,37 +40,64 @@ class Gateway:
         catalog: list[Model],
         validator: Validator = lambda task, text: True,
         max_escalations: int = 2,
+        usage_log: UsageLog | None = None,
     ) -> None:
+        self._usage_log = usage_log
         self._max_escalations = max_escalations
         self._provider = provider
         self._catalog = catalog
         self._validator = validator
         self._cache: dict[str, GatewayResult] = {}
 
-    def complete(self, task: str) -> GatewayResult:
+    def complete(self, task: str, user: str = "anonymous") -> GatewayResult:
         if task in self._cache:
             return self._cache[task].model_copy(update={"cache_hit": True})
         recommendation = recommend(task, self._catalog)
         model_id = recommendation.model_id
         attempts = [model_id]
-        text, validated = self._attempt(model_id, task)
+        completions = [self._provider.complete(model_id, task)]
+        text, validated = completions[-1].text, self._validator(task, completions[-1].text)
         tier = recommendation.tier
         while not validated and tier != _TIERS[-1] and len(attempts) <= self._max_escalations:
             tier = _TIERS[_TIERS.index(tier) + 1]
             model_id = self._cheapest(tier).id
             attempts.append(model_id)
-            text, validated = self._attempt(model_id, task)
+            completions.append(self._provider.complete(model_id, task))
+            text, validated = completions[-1].text, self._validator(task, completions[-1].text)
         result = GatewayResult(text=text, model_id=model_id, attempts=attempts, validated=validated)
         if validated:
             self._cache[task] = result
+        if self._usage_log is not None:
+            self._usage_log.record(
+                UsageEntry(
+                    user=user,
+                    category=recommendation.category,
+                    model_id=model_id,
+                    input_tokens=sum(c.input_tokens for c in completions),
+                    output_tokens=sum(c.output_tokens for c in completions),
+                    cost_usd=sum(
+                        estimate_cost(self._model(m), _billed(c))
+                        for m, c in zip(attempts, completions, strict=True)
+                    ),
+                    cache_hit=False,
+                    escalations=len(attempts) - 1,
+                )
+            )
         return result
 
-    def _attempt(self, model_id: str, task: str) -> tuple[str, bool]:
-        text = self._provider.complete(model_id, task).text
-        return text, self._validator(task, text)
+    def _model(self, model_id: str) -> Model:
+        return next(m for m in self._catalog if m.id == model_id)
 
     def _cheapest(self, tier: Tier) -> Model:
         return min(
             capable_models(self._catalog, tier),
             key=lambda m: m.input_per_mtok + m.output_per_mtok,
         )
+
+
+def _billed(completion: Completion) -> Estimate:
+    return Estimate(
+        input_tokens=completion.input_tokens,
+        output_tokens=completion.output_tokens,
+        reasoning_tokens=0,
+    )
