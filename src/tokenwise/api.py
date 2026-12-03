@@ -53,9 +53,24 @@ def get_provider() -> Iterator[Provider]:
 def complete(
     payload: CompleteRequest, request: Request, provider: Annotated[Provider, Depends(get_provider)]
 ) -> GatewayResult:
-    path = Path(os.environ.get("TOKENWISE_USAGE_DB", "tokenwise-usage.db"))
-    with closing(UsageLog(path)) as usage_log:
+    with closing(open_usage_log()) as usage_log:
         gateway = Gateway(
             provider, default_catalog(), usage_log=usage_log, cache=request.state.completion_cache
         )
         return gateway.complete(payload.task, payload.user)
+
+
+def open_usage_log() -> UsageLog:
+    return UsageLog(Path(os.environ.get("TOKENWISE_USAGE_DB", "tokenwise-usage.db")))
+
+
+@app.get("/v1/usage/by-user")
+def usage_by_user() -> dict[str, float]:
+    with closing(open_usage_log()) as log:
+        return log.spend_by_user()
+
+
+@app.get("/v1/usage/by-model")
+def usage_by_model() -> dict[str, float]:
+    with closing(open_usage_log()) as log:
+        return log.spend_by_model()
