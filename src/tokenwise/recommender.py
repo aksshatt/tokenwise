@@ -11,6 +11,11 @@ from tokenwise.estimator import (
 )
 
 
+class NoCapableModelError(Exception):
+    def __init__(self, tier: Tier) -> None:
+        super().__init__(f"No model in the catalog meets the {tier} tier")
+
+
 class Recommendation(BaseModel):
     category: str
     tier: Tier
@@ -28,6 +33,8 @@ def recommend(task: str, catalog: list[Model]) -> Recommendation:
         reasoning_tokens=estimate_reasoning_tokens(classification.effort),
     )
     candidates = capable_models(catalog, classification.tier)
+    if not candidates:
+        raise NoCapableModelError(classification.tier)
     cheapest = min(candidates, key=lambda m: estimate_cost(m, estimate))
     return Recommendation(
         category=classification.category,
