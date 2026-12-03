@@ -12,3 +12,9 @@ def test_unrecognised_task_defaults_to_standard_medium():
     assert classify("Tell me something interesting") == Classification(
         category="general", tier=Tier.STANDARD, effort=Effort.MEDIUM
     )
+
+
+def test_rename_is_lightweight_with_minimal_effort():
+    assert classify("Rename variable usr to user") == Classification(
+        category="rename", tier=Tier.LIGHTWEIGHT, effort=Effort.MINIMAL
+    )
