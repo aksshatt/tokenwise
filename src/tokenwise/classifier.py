@@ -28,6 +28,14 @@ _RULES: list[tuple[tuple[str, ...], Classification]] = [
         ("rename",),
         Classification(category="rename", tier=Tier.LIGHTWEIGHT, effort=Effort.MINIMAL),
     ),
+    (
+        (
+            "documentation",
+            "docstring",
+            "readme",
+        ),
+        Classification(category="documentation", tier=Tier.STANDARD, effort=Effort.LOW),
+    ),
 ]
 
 _DEFAULT = Classification(category="general", tier=Tier.STANDARD, effort=Effort.MEDIUM)
