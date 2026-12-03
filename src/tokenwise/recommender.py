@@ -25,6 +25,16 @@ class Recommendation(BaseModel):
     estimated_cost_usd: float
 
 
+_EFFORT_ORDER = list(Effort)
+
+
+def _supported_effort(requested: Effort, levels: list[str]) -> Effort:
+    """Nearest supported level at or above the request, else the highest supported."""
+    supported = [e for e in _EFFORT_ORDER if e in levels]
+    at_or_above = (e for e in supported if _EFFORT_ORDER.index(e) >= _EFFORT_ORDER.index(requested))
+    return next(at_or_above, supported[-1])
+
+
 def recommend(task: str, catalog: list[Model]) -> Recommendation:
     classification = classify(task)
     estimate = Estimate(
@@ -35,12 +45,19 @@ def recommend(task: str, catalog: list[Model]) -> Recommendation:
     candidates = capable_models(catalog, classification.tier)
     if not candidates:
         raise NoCapableModelError(classification.tier)
-    cheapest = min(candidates, key=lambda m: estimate_cost(m, estimate))
-    return Recommendation(
-        category=classification.category,
-        tier=classification.tier,
-        effort=classification.effort,
-        model_id=cheapest.id,
-        estimate=estimate,
-        estimated_cost_usd=estimate_cost(cheapest, estimate),
-    )
+
+    def plan(model: Model) -> Recommendation:
+        effort = _supported_effort(classification.effort, model.effort_levels)
+        adjusted = estimate.model_copy(
+            update={"reasoning_tokens": estimate_reasoning_tokens(effort)}
+        )
+        return Recommendation(
+            category=classification.category,
+            tier=classification.tier,
+            effort=effort,
+            model_id=model.id,
+            estimate=adjusted,
+            estimated_cost_usd=estimate_cost(model, adjusted),
+        )
+
+    return min(map(plan, candidates), key=lambda candidate: candidate.estimated_cost_usd)

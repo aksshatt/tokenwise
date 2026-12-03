@@ -2,7 +2,12 @@ import pytest
 
 from tokenwise.catalog import Model, Tier
 from tokenwise.classifier import Effort
-from tokenwise.estimator import Estimate, estimate_cost, estimate_input_tokens
+from tokenwise.estimator import (
+    Estimate,
+    estimate_cost,
+    estimate_input_tokens,
+    estimate_reasoning_tokens,
+)
 from tokenwise.recommender import NoCapableModelError, recommend
 
 
@@ -28,6 +33,14 @@ def test_recommends_cheapest_model_that_meets_the_task_tier():
     assert recommend("Fix a simple UI bug on the login button", catalog).model_id == "mid"
 
 
+def test_ranks_candidates_by_cost_at_their_supported_effort():
+    expensive_minimum = _model("high-effort", Tier.STANDARD, 1, 1).model_copy(
+        update={"effort_levels": ["high"]}
+    )
+    flexible = _model("flexible", Tier.STANDARD, 2, 2)
+    assert recommend("Correct grammar", [expensive_minimum, flexible]).model_id == "flexible"
+
+
 def test_recommendation_carries_classification_estimate_and_cost():
     catalog = [_model("small", Tier.LIGHTWEIGHT, 1.0, 5.0)]
     task = "Correct the grammar in this paragraph"
@@ -48,3 +61,31 @@ def test_raises_clear_error_when_no_model_meets_the_tier():
 
     with pytest.raises(NoCapableModelError, match="advanced"):
         recommend("Design distributed system architecture", catalog)
+
+
+def test_effort_is_raised_to_the_nearest_level_the_model_supports():
+    big = _model("big", Tier.ADVANCED, 15.0, 75.0).model_copy(
+        update={"effort_levels": ["low", "medium", "high"]}
+    )
+
+    assert recommend("Correct the grammar in this paragraph", [big]).effort == Effort.LOW
+
+
+def test_effort_falls_back_to_highest_supported_when_request_is_above_all():
+    capped = _model("capped", Tier.ADVANCED, 15.0, 75.0).model_copy(
+        update={"effort_levels": ["low", "medium"]}
+    )
+
+    result = recommend("Design distributed system architecture", [capped])
+
+    assert result.effort == Effort.MEDIUM
+
+
+def test_reasoning_estimate_follows_the_clamped_effort():
+    big = _model("big", Tier.ADVANCED, 15.0, 75.0).model_copy(
+        update={"effort_levels": ["low", "medium", "high"]}
+    )
+
+    result = recommend("Correct the grammar in this paragraph", [big])
+
+    assert result.estimate.reasoning_tokens == estimate_reasoning_tokens(Effort.LOW)
