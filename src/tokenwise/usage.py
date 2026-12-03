@@ -1,0 +1,41 @@
+import sqlite3
+from pathlib import Path
+
+from pydantic import BaseModel
+
+
+class UsageEntry(BaseModel):
+    user: str
+    category: str
+    model_id: str
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+    cache_hit: bool
+    escalations: int
+
+
+_COLUMNS = list(UsageEntry.model_fields)
+
+
+class UsageLog:
+    def __init__(self, path: Path) -> None:
+        self._db = sqlite3.connect(path)
+        self._db.execute(
+            "CREATE TABLE IF NOT EXISTS usage ("
+            "id INTEGER PRIMARY KEY, user TEXT, category TEXT, model_id TEXT, "
+            "input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL, "
+            "cache_hit INTEGER, escalations INTEGER)"
+        )
+
+    def record(self, entry: UsageEntry) -> None:
+        placeholders = ", ".join("?" for _ in _COLUMNS)
+        with self._db:
+            self._db.execute(
+                f"INSERT INTO usage ({', '.join(_COLUMNS)}) VALUES ({placeholders})",
+                [getattr(entry, c) for c in _COLUMNS],
+            )
+
+    def entries(self) -> list[UsageEntry]:
+        rows = self._db.execute(f"SELECT {', '.join(_COLUMNS)} FROM usage ORDER BY id")
+        return [UsageEntry(**dict(zip(_COLUMNS, row, strict=True))) for row in rows]
