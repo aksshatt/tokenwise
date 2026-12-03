@@ -36,4 +36,27 @@ class DashboardTest < Minitest::Test
       assert_includes last_response.body, value
     end
   end
+
+  def test_team_budget_alert_uses_only_costs_in_current_month
+    ENV["TOKENWISE_TEAMS"] = '{"priya":"Platform"}'
+    ENV["TOKENWISE_BUDGETS"] = '{"teams":{"Platform":1.50},"users":{"priya":2.50}}'
+    SQLite3::Database.open(ENV.fetch("TOKENWISE_USAGE_DB")) do |db|
+      db.execute_batch(<<~SQL)
+        CREATE TABLE usage_time (usage_id INTEGER PRIMARY KEY, recorded_at TEXT);
+        INSERT INTO usage_time VALUES (1, CURRENT_TIMESTAMP);
+        INSERT INTO usage SELECT 2, user, category, model_id, 0, 0, 10, 0, 0 FROM usage WHERE id=1;
+        INSERT INTO usage_time VALUES (2, '2000-01-01');
+      SQL
+    end
+    get "/"
+    assert last_response.ok?
+    assert_includes last_response.body, "Platform"
+    assert_includes last_response.body, "$11.2500"
+    assert_includes last_response.body, "80% threshold reached"
+    assert_includes last_response.body, "50% threshold reached"
+    refute_includes last_response.body, "100% threshold reached"
+  ensure
+    ENV.delete("TOKENWISE_TEAMS")
+    ENV.delete("TOKENWISE_BUDGETS")
+  end
 end
