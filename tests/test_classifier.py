@@ -30,3 +30,9 @@ def test_crud_api_is_standard_with_low_effort():
     assert classify("Generate a CRUD API for products") == Classification(
         category="crud_api", tier=Tier.STANDARD, effort=Effort.LOW
     )
+
+
+def test_simple_ui_bug_is_standard_with_low_effort():
+    assert classify("Fix a simple UI bug on the login button") == Classification(
+        category="ui_bug", tier=Tier.STANDARD, effort=Effort.LOW
+    )
