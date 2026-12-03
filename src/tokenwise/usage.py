@@ -41,5 +41,14 @@ class UsageLog:
         return [UsageEntry(**dict(zip(_COLUMNS, row, strict=True))) for row in rows]
 
     def spend_by_user(self) -> dict[str, float]:
-        rows = self._db.execute("SELECT user, SUM(cost_usd) FROM usage GROUP BY user ORDER BY user")
+        return self._spend_by("user")
+
+    def spend_by_model(self) -> dict[str, float]:
+        return self._spend_by("model_id")
+
+    def _spend_by(self, column: str) -> dict[str, float]:
+        # column is always an internal constant, never user input
+        rows = self._db.execute(
+            f"SELECT {column}, SUM(cost_usd) FROM usage GROUP BY {column} ORDER BY {column}"
+        )
         return dict(rows.fetchall())
