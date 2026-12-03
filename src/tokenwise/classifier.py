@@ -24,6 +24,10 @@ _RULES: list[tuple[tuple[str, ...], Classification]] = [
         ("grammar",),
         Classification(category="grammar", tier=Tier.LIGHTWEIGHT, effort=Effort.MINIMAL),
     ),
+    (
+        ("rename",),
+        Classification(category="rename", tier=Tier.LIGHTWEIGHT, effort=Effort.MINIMAL),
+    ),
 ]
 
 _DEFAULT = Classification(category="general", tier=Tier.STANDARD, effort=Effort.MEDIUM)
