@@ -17,3 +17,15 @@ def test_analyze_prints_recommendation_json(capsys):
 
     assert exit_code == 0
     assert json.loads(capsys.readouterr().out)["model_id"] == "claude-haiku"
+
+
+def test_run_claude_launches_claude_code_with_recommended_alias():
+    launched = []
+
+    exit_code = main(
+        ["run", "claude", "Correct the grammar in this paragraph"],
+        runner=lambda command: launched.append(command) or 0,
+    )
+
+    assert exit_code == 0
+    assert launched == [build_claude_command("haiku", "Correct the grammar in this paragraph")]
