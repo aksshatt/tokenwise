@@ -71,3 +71,25 @@ def test_stops_at_the_top_tier_and_reports_unvalidated_result():
 
     assert result.attempts == ["claude-haiku", "claude-sonnet", "claude-opus"]
     assert result.validated is False
+
+
+def test_respects_max_escalations():
+    provider = FakeProvider()
+    gateway = Gateway(
+        provider, default_catalog(), validator=lambda task, text: False, max_escalations=1
+    )
+
+    result = gateway.complete("Correct the grammar in this paragraph")
+
+    assert result.attempts == ["claude-haiku", "claude-sonnet"]
+
+
+def test_unvalidated_results_are_not_cached():
+    provider = FakeProvider()
+    gateway = Gateway(provider, default_catalog(), validator=lambda task, text: False)
+    task = "Correct the grammar in this paragraph"
+
+    gateway.complete(task)
+    second = gateway.complete(task)
+
+    assert second.cache_hit is False
