@@ -1,5 +1,6 @@
 import argparse
 import subprocess
+import sys
 from collections.abc import Callable
 
 from tokenwise.catalog import Model, default_catalog
@@ -39,4 +40,10 @@ def main(
         print(recommendation.model_dump_json(indent=2))
         return 0
     model = next(m for m in catalog if m.id == recommendation.model_id)
-    return runner(build_claude_command(model.cli_models["claude"], args.task))
+    alias = model.cli_models[args.tool]
+    print(
+        f"tokenwise → model: {alias} | effort: {recommendation.effort} | "
+        f"estimated cost: ${recommendation.estimated_cost_usd:.4f}",
+        file=sys.stderr,
+    )
+    return runner(build_claude_command(alias, args.task))
