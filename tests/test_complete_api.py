@@ -68,3 +68,13 @@ def test_repeat_completion_is_served_from_cache_and_logged(completion_client, tm
     first, second = UsageLog(tmp_path / "usage.db").entries()
     assert first.cost_usd > 0
     assert second.cache_hit and second.cost_usd == 0
+
+
+def test_usage_reports_spend_for_each_user_and_final_model(completion_client):
+    client, _ = completion_client
+    client.post(
+        "/v1/complete", json={"task": "Correct the grammar", "user": "ada"}
+    ).raise_for_status()
+    cost = (9 + 3 * 5) / 1_000_000
+    assert client.get("/v1/usage/by-user").json() == {"ada": cost}
+    assert client.get("/v1/usage/by-model").json() == {"claude-haiku": cost}
