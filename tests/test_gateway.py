@@ -19,3 +19,17 @@ def test_completes_task_on_the_recommended_model():
 
     assert result.text == "done by claude-haiku"
     assert result.model_id == "claude-haiku"
+
+
+def test_repeated_task_is_served_from_cache_without_calling_provider():
+    provider = FakeProvider()
+    gateway = Gateway(provider, default_catalog())
+    task = "Correct the grammar in this paragraph"
+
+    first = gateway.complete(task)
+    second = gateway.complete(task)
+
+    assert provider.calls == ["claude-haiku"]
+    assert second.text == first.text
+    assert second.cache_hit is True
+    assert first.cache_hit is False
