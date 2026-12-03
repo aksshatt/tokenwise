@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from tokenwise import api
 from tokenwise.gateway import Completion
+from tokenwise.usage import UsageLog
 
 
 class FakeProvider:
@@ -37,3 +38,19 @@ def test_complete_routes_task_to_injected_provider(completion_client):
         "validated": True,
         "cache_hit": False,
     }
+
+
+def test_complete_records_usage_in_configured_database(completion_client, tmp_path):
+    client, _ = completion_client
+    response = client.post("/v1/complete", json={"task": "Correct the grammar", "user": "priya"})
+
+    assert response.status_code == 200
+    path = tmp_path / "usage.db"
+    assert path.is_file()
+    (entry,) = UsageLog(path).entries()
+    assert (entry.user, entry.model_id, entry.input_tokens, entry.output_tokens) == (
+        "priya",
+        "claude-haiku",
+        9,
+        3,
+    )
