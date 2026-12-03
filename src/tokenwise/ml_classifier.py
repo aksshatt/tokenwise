@@ -1,4 +1,5 @@
 import csv
+from functools import cache
 from pathlib import Path
 from typing import Protocol
 
@@ -71,3 +72,9 @@ class HybridClassifier:
         if confidence >= self._threshold:
             return profile(category)
         return classify(text)
+
+
+@cache
+def default_hybrid() -> HybridClassifier:
+    """Hybrid classifier trained once on the bundled dataset."""
+    return HybridClassifier(MlClassifier.train(load_examples()))
