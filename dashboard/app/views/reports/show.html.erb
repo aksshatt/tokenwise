@@ -22,6 +22,7 @@ a{color:#075b47}small{color:#435a52}turbo-frame{display:block}
 <table><thead><tr><th><%= label %></th><th>USD</th></tr></thead><tbody>
 <% amounts.each do |name, amount| %><tr><td><%= name %></td><td><%= number_to_currency(amount, precision: 4) %></td></tr><% end %>
 </tbody></table><% end %></article><% end %></section>
+<section><h2>Routing review</h2><p>Simple tasks completed on an advanced model: <%= @simple_advanced %></p></section>
 <section><h2>Monthly budgets</h2>
 <% if @budget_rows.empty? %><p>No budgets configured.</p><% else %>
 <article><table><thead><tr><th>Scope</th><th>Spend</th><th>Limit</th><th>Status</th></tr></thead><tbody>

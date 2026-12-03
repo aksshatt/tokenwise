@@ -3,7 +3,7 @@ class ReportsController < ActionController::Base
     path = ENV.fetch("TOKENWISE_USAGE_DB") { Rails.root.join("../tokenwise-usage.db").to_s }
     @users = @models = @teams = {}
     @budget_rows = []
-    @savings = @unpriced = 0
+    @savings = @unpriced = @simple_advanced = 0
     return unless File.file?(path)
     db = SQLite3::Database.new(path, readonly: true)
     db.busy_timeout = 3000
@@ -11,6 +11,12 @@ class ReportsController < ActionController::Base
     db.transaction do
       @users = db.execute("SELECT user, SUM(cost_usd) FROM usage GROUP BY user ORDER BY 2 DESC").to_h
       @models = db.execute("SELECT model_id, SUM(cost_usd) FROM usage GROUP BY model_id ORDER BY 2 DESC").to_h
+      models = YAML.safe_load_file(Rails.root.join("../src/tokenwise/catalog.yaml")).fetch("models")
+      advanced_ids = models.select { |m| m["tier"] == "advanced" }.pluck("id")
+      @simple_advanced = db.execute(<<~SQL).sum { |model, count| advanced_ids.include?(model) ? count : 0 }
+        SELECT model_id, COUNT(*) FROM usage WHERE cache_hit = 0
+        AND category IN ('grammar', 'rename') GROUP BY model_id
+      SQL
       members = JSON.parse(ENV.fetch("TOKENWISE_TEAMS", "{}"))
       @teams = team_totals(@users, members)
       monthly = db.table_info("usage_time").empty? ? {} : db.execute(<<~SQL).to_h
