@@ -49,3 +49,15 @@ def test_escalates_to_next_tier_when_validation_fails():
     assert result.model_id == "claude-sonnet"
     assert result.attempts == ["claude-haiku", "claude-sonnet"]
     assert result.validated is True
+
+
+def test_keeps_escalating_until_validation_passes():
+    provider = FakeProvider()
+    gateway = Gateway(
+        provider, default_catalog(), validator=lambda task, text: "claude-opus" in text
+    )
+
+    result = gateway.complete("Correct the grammar in this paragraph")
+
+    assert result.attempts == ["claude-haiku", "claude-sonnet", "claude-opus"]
+    assert result.validated is True
