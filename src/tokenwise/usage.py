@@ -28,16 +28,39 @@ class UsageLog:
             "cache_hit INTEGER, escalations INTEGER)"
         )
 
+        self._db.execute(
+            "CREATE TABLE IF NOT EXISTS baseline (usage_id INTEGER PRIMARY KEY, usd REAL NOT NULL)"
+        )
+
+    def savings(self) -> dict[str, float | int]:
+        total, compared, baseline, actual = self._db.execute(
+            "SELECT COUNT(*), COUNT(b.usd), COALESCE(SUM(b.usd), 0), "
+            "COALESCE(SUM(CASE WHEN b.usd IS NOT NULL THEN u.cost_usd END), 0) "
+            "FROM usage AS u LEFT JOIN baseline AS b ON b.usage_id = u.id"
+        ).fetchone()
+        return {
+            "compared_requests": compared,
+            "unpriced_requests": total - compared,
+            "baseline_usd": baseline,
+            "actual_usd": actual,
+            "savings_usd": baseline - actual,
+        }
+
     def close(self) -> None:
         self._db.close()
 
-    def record(self, entry: UsageEntry) -> None:
+    def record(self, entry: UsageEntry, *, baseline_usd: float | None = None) -> None:
         placeholders = ", ".join("?" for _ in _COLUMNS)
         with self._db:
-            self._db.execute(
+            cursor = self._db.execute(
                 f"INSERT INTO usage ({', '.join(_COLUMNS)}) VALUES ({placeholders})",
                 [getattr(entry, c) for c in _COLUMNS],
             )
+
+            if baseline_usd is not None:
+                self._db.execute(
+                    "INSERT INTO baseline VALUES (?, ?)", (cursor.lastrowid, baseline_usd)
+                )
 
     def entries(self) -> list[UsageEntry]:
         rows = self._db.execute(f"SELECT {', '.join(_COLUMNS)} FROM usage ORDER BY id")

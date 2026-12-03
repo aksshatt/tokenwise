@@ -74,3 +74,9 @@ def usage_by_user() -> dict[str, float]:
 def usage_by_model() -> dict[str, float]:
     with closing(open_usage_log()) as log:
         return log.spend_by_model()
+
+
+@app.get("/v1/usage/savings")
+def usage_savings() -> dict[str, float | int]:
+    with closing(open_usage_log()) as log:
+        return log.savings()
