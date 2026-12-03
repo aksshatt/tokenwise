@@ -42,3 +42,9 @@ def test_complex_debugging_is_advanced_with_high_effort():
     assert classify("Debug complex backend logic in the payment service") == Classification(
         category="complex_debug", tier=Tier.ADVANCED, effort=Effort.HIGH
     )
+
+
+def test_repository_analysis_is_advanced_with_high_effort():
+    assert classify("Analyze the entire repository for dead code") == Classification(
+        category="repo_analysis", tier=Tier.ADVANCED, effort=Effort.HIGH
+    )
