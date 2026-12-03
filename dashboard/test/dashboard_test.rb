@@ -59,4 +59,9 @@ class DashboardTest < Minitest::Test
     ENV.delete("TOKENWISE_TEAMS")
     ENV.delete("TOKENWISE_BUDGETS")
   end
+
+  def test_flags_paid_advanced_completions_for_simple_tasks
+    get "/"
+    assert_includes last_response.body, "Simple tasks completed on an advanced model: 1"
+  end
 end
