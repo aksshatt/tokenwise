@@ -1,4 +1,4 @@
-from tokenwise.catalog import Model, Tier, capable_models, load_catalog
+from tokenwise.catalog import Model, Tier, capable_models, default_catalog, load_catalog
 
 
 def test_load_catalog_parses_models_from_yaml(tmp_path):
@@ -47,3 +47,9 @@ def test_capable_models_includes_equal_and_higher_tiers_only():
     big = _model("big", Tier.ADVANCED)
 
     assert capable_models([small, mid, big], Tier.STANDARD) == [mid, big]
+
+
+def test_default_catalog_covers_every_tier():
+    tiers = {model.tier for model in default_catalog()}
+
+    assert tiers == set(Tier)
