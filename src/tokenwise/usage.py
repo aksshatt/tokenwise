@@ -32,6 +32,11 @@ class UsageLog:
             "CREATE TABLE IF NOT EXISTS baseline (usage_id INTEGER PRIMARY KEY, usd REAL NOT NULL)"
         )
 
+        self._db.execute(
+            "CREATE TABLE IF NOT EXISTS usage_time (usage_id INTEGER PRIMARY KEY, "
+            "recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+        )
+
     def savings(self) -> dict[str, float | int]:
         total, compared, baseline, actual = self._db.execute(
             "SELECT COUNT(*), COUNT(b.usd), COALESCE(SUM(b.usd), 0), "
@@ -57,6 +62,7 @@ class UsageLog:
                 [getattr(entry, c) for c in _COLUMNS],
             )
 
+            self._db.execute("INSERT INTO usage_time (usage_id) VALUES (?)", (cursor.lastrowid,))
             if baseline_usd is not None:
                 self._db.execute(
                     "INSERT INTO baseline VALUES (?, ?)", (cursor.lastrowid, baseline_usd)
