@@ -2,7 +2,11 @@ import argparse
 import subprocess
 import sys
 from collections.abc import Callable
+from contextlib import closing
+from pathlib import Path
 
+from tokenwise.anthropic_provider import AnthropicProvider
+from tokenwise.benchmark import DATASET, benchmark
 from tokenwise.catalog import Model, default_catalog
 from tokenwise.ml_classifier import default_hybrid
 from tokenwise.recommender import recommend
@@ -15,6 +19,9 @@ def build_claude_command(model_alias: str, task: str) -> list[str]:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="tokenwise")
     commands = parser.add_subparsers(dest="command", required=True)
+    bench = commands.add_parser("benchmark", help="Compare routing costs on labelled tasks")
+    bench.add_argument("--live", action="store_true", help="Score two paid completions per task")
+    bench.add_argument("--dataset", type=Path, default=DATASET)
     analyze = commands.add_parser("analyze", help="Recommend model and effort for a task")
     analyze.add_argument("task")
     run = commands.add_parser("run", help="Launch an AI tool with the recommended model")
@@ -34,6 +41,13 @@ def main(
 ) -> int:
     args = _parser().parse_args(argv)
     catalog = default_catalog() if catalog is None else catalog
+    if args.command == "benchmark":
+        if args.live:
+            with closing(AnthropicProvider(catalog=catalog)) as provider:
+                print(benchmark(args.dataset, catalog, provider))
+        else:
+            print(benchmark(args.dataset, catalog))
+        return 0
     if args.command == "run":
         catalog = [m for m in catalog if args.tool in m.cli_models]
     recommendation = recommend(args.task, catalog, classifier=default_hybrid().classify)

@@ -74,6 +74,24 @@ Codex support follows once the catalog has verified OpenAI model IDs.
 
 Model prices in `src/tokenwise/catalog.yaml` are placeholders. Replace them with your contracted prices.
 
+## Offline routing benchmark
+
+Run `uv run tokenwise benchmark` to reproduce this report. The 200 synthetic prompts cover
+eight task templates with 25 variations each. They are separate from the 92 training examples.
+Tier matches compare the recommended tier with the category label. Both cost estimates use the
+same predicted token counts and the catalog's placeholder prices.
+
+| Tasks | Tier matches | Routed estimate | Advanced estimate | Estimated savings |
+|---:|---:|---:|---:|---:|
+| 200 | 151/200 | $88.076529 | $110.618325 | $22.541796 |
+
+Answer quality: unmeasured (offline).
+
+The estimated reduction is 20.38%. To score answers against the fixture keys, configure
+`ANTHROPIC_API_KEY` and explicitly run `uv run tokenwise benchmark --live` (400 paid
+requests for the full set). Use `--dataset path.csv` for a smaller set with columns
+`text,category,answer`. Exact answers are compared after stripping surrounding whitespace.
+
 ## Development
 
 Strict TDD: one failing test, minimal code to pass, refactor. Work lands as stacked PRs.
