@@ -86,3 +86,11 @@ def test_rejects_runs_without_exactly_one_response_per_case(tmp_path, capsys, ch
     light.write_text(json.dumps(run))
     assert main(["score-grammar", str(light), str(standard)]) == 2
     assert "exactly one response per case" in capsys.readouterr().err
+
+
+def test_introductory_comma_preserves_the_quoted_question(tmp_path, capsys):
+    light, standard = tmp_path / "light.json", tmp_path / "standard.json"
+    save_run(light, "claude-haiku", {"punctuation-05": 'At the desk, I asked, "Where is Gate 4?"'})
+    save_run(standard, "claude-sonnet")
+    assert main(["score-grammar", str(light), str(standard)]) == 0
+    assert json.loads(capsys.readouterr().out)["lightweight"]["missed_ids"] == []
