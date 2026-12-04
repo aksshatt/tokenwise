@@ -21,6 +21,12 @@ The dataset is small; more labelled tasks are the next lever.
 
 ## Quick start
 
+Run `docker compose up --build` and open http://localhost:8000/docs. Compose binds the API to
+localhost and persists SQLite usage in a named volume. Analysis and usage reporting run offline.
+Set `ANTHROPIC_API_KEY` before startup to enable paid completions.
+
+To run directly with Python and uv:
+
 ```bash
 uv sync
 uv run uvicorn tokenwise.api:app --reload
