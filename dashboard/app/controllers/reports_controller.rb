@@ -1,0 +1,61 @@
+class ReportsController < ActionController::Base
+  def show
+    path = ENV.fetch("TOKENWISE_USAGE_DB") { Rails.root.join("../tokenwise-usage.db").to_s }
+    @users = @models = @teams = {}
+    @budget_rows = []
+    @savings = @unpriced = @simple_advanced = 0
+    return unless File.file?(path)
+    db = SQLite3::Database.new(path, readonly: true)
+    db.busy_timeout = 3000
+    return unless db.table_info("usage").any?
+    db.transaction do
+      @users = db.execute("SELECT user, SUM(cost_usd) FROM usage GROUP BY user ORDER BY 2 DESC").to_h
+      @models = db.execute("SELECT model_id, SUM(cost_usd) FROM usage GROUP BY model_id ORDER BY 2 DESC").to_h
+      models = YAML.safe_load_file(Rails.root.join("../src/tokenwise/catalog.yaml")).fetch("models")
+      advanced_ids = models.select { |m| m["tier"] == "advanced" }.pluck("id")
+      @simple_advanced = db.execute(<<~SQL).sum { |model, count| advanced_ids.include?(model) ? count : 0 }
+        SELECT model_id, COUNT(*) FROM usage WHERE cache_hit = 0
+        AND category IN ('grammar', 'rename') GROUP BY model_id
+      SQL
+      members = JSON.parse(ENV.fetch("TOKENWISE_TEAMS", "{}"))
+      @teams = team_totals(@users, members)
+      monthly = db.table_info("usage_time").empty? ? {} : db.execute(<<~SQL).to_h
+        SELECT user, SUM(cost_usd) FROM usage JOIN usage_time ON usage_time.usage_id = usage.id
+        WHERE recorded_at >= date('now', 'start of month') AND recorded_at < date('now', 'start of month', '+1 month')
+        GROUP BY user
+      SQL
+      limits = JSON.parse(ENV.fetch("TOKENWISE_BUDGETS", "{}"))
+      {"users" => monthly, "teams" => team_totals(monthly, members)}.each do |scope, totals|
+        limits.fetch(scope, {}).each do |name, limit|
+          next unless limit.is_a?(Numeric) && limit.positive?
+          spend = totals.fetch(name, 0)
+          threshold = [100, 80, 50].find { |pct| spend >= limit * pct / 100.0 }
+          @budget_rows << [scope.singularize, name, spend, limit, threshold]
+        end
+      end
+      if db.table_info("baseline").any?
+        @savings, @unpriced = db.get_first_row(<<~SQL)
+          SELECT COALESCE(SUM(b.usd - u.cost_usd), 0), COUNT(*) - COUNT(b.usd)
+          FROM usage u LEFT JOIN baseline b ON b.usage_id = u.id
+        SQL
+      else
+        @unpriced = db.get_first_value("SELECT COUNT(*) FROM usage")
+      end
+    end
+  ensure
+    db&.close
+  end
+
+  def turbo
+    send_file File.join(Gem.loaded_specs.fetch("turbo-rails").full_gem_path,
+                        "app/assets/javascripts/turbo.min.js"), type: "text/javascript", disposition: "inline"
+  end
+
+  private
+
+  def team_totals(users, membership)
+    users.each_with_object(Hash.new(0)) do |(user, cost), sums|
+      sums[membership.fetch(user, "Unassigned")] += cost
+    end
+  end
+end

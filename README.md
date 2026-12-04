@@ -98,6 +98,30 @@ The estimated reduction is 20.38%. To score answers against the fixture keys, co
 requests for the full set). Use `--dataset path.csv` for a smaller set with columns
 `text,category,answer`. Exact answers are compared after stripping surrounding whitespace.
 
+## Rails dashboard
+
+Start the Python API and the dashboard with the same absolute `TOKENWISE_USAGE_DB` file path.
+The dashboard opens that file read-only. With Ruby 3.2.2 and Bundler installed, run:
+
+```bash
+cd dashboard
+bundle install
+bundle exec rackup -s puma -o 127.0.0.1 -p 3000
+```
+
+Open http://127.0.0.1:3000 and select **Refresh report** after a completion. To group users and
+set monthly USD budgets, export these variables before starting Rails:
+
+```bash
+export TOKENWISE_TEAMS='{"priya":"Platform"}'
+export TOKENWISE_BUDGETS='{"teams":{"Platform":50},"users":{"priya":20}}'
+```
+
+The page shows lifetime spend, estimated savings, simple tasks routed to an advanced model, and
+on-screen budget alerts at 50%, 80%, and 100% of monthly spend. Budget alerts are advisory.
+Monthly totals use UTC timestamps recorded since this dashboard version. Run locally on loopback;
+the dashboard and reporting endpoints have no authentication layer.
+
 ## Development
 
 Strict TDD: one failing test, minimal code to pass, refactor. Work lands as stacked PRs.

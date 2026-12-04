@@ -1,0 +1,67 @@
+require "minitest/autorun"
+require "rack/test"
+require "sqlite3"
+require "tmpdir"
+ENV["RAILS_ENV"] = "test"
+require_relative "../config/environment"
+
+class DashboardTest < Minitest::Test
+  include Rack::Test::Methods
+
+  def app = Rails.application
+
+  def setup
+    @directory = Dir.mktmpdir
+    ENV["TOKENWISE_USAGE_DB"] = File.join(@directory, "usage.db")
+    db = SQLite3::Database.new(ENV.fetch("TOKENWISE_USAGE_DB"))
+    db.execute_batch(<<~SQL)
+      CREATE TABLE usage (id INTEGER PRIMARY KEY, user TEXT, category TEXT, model_id TEXT,
+        input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL, cache_hit INTEGER, escalations INTEGER);
+      CREATE TABLE baseline (usage_id INTEGER PRIMARY KEY, usd REAL);
+      INSERT INTO usage VALUES (1, 'priya', 'grammar', 'claude-opus', 10, 20, 1.25, 0, 1);
+      INSERT INTO baseline VALUES (1, 3);
+    SQL
+    db.close
+  end
+
+  def teardown
+    ENV.delete("TOKENWISE_USAGE_DB")
+    FileUtils.remove_entry(@directory)
+  end
+
+  def test_shows_usage_and_savings
+    get "/"
+    assert last_response.ok?, last_response.body[0,500]
+    %w[priya claude-opus $1.2500 $1.7500 turbo-frame].each do |value|
+      assert_includes last_response.body, value
+    end
+  end
+
+  def test_team_budget_alert_uses_only_costs_in_current_month
+    ENV["TOKENWISE_TEAMS"] = '{"priya":"Platform"}'
+    ENV["TOKENWISE_BUDGETS"] = '{"teams":{"Platform":1.50},"users":{"priya":2.50}}'
+    SQLite3::Database.open(ENV.fetch("TOKENWISE_USAGE_DB")) do |db|
+      db.execute_batch(<<~SQL)
+        CREATE TABLE usage_time (usage_id INTEGER PRIMARY KEY, recorded_at TEXT);
+        INSERT INTO usage_time VALUES (1, CURRENT_TIMESTAMP);
+        INSERT INTO usage SELECT 2, user, category, model_id, 0, 0, 10, 0, 0 FROM usage WHERE id=1;
+        INSERT INTO usage_time VALUES (2, '2000-01-01');
+      SQL
+    end
+    get "/"
+    assert last_response.ok?
+    assert_includes last_response.body, "Platform"
+    assert_includes last_response.body, "$11.2500"
+    assert_includes last_response.body, "80% threshold reached"
+    assert_includes last_response.body, "50% threshold reached"
+    refute_includes last_response.body, "100% threshold reached"
+  ensure
+    ENV.delete("TOKENWISE_TEAMS")
+    ENV.delete("TOKENWISE_BUDGETS")
+  end
+
+  def test_flags_paid_advanced_completions_for_simple_tasks
+    get "/"
+    assert_includes last_response.body, "Simple tasks completed on an advanced model: 1"
+  end
+end
