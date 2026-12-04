@@ -1,9 +1,9 @@
 from collections.abc import Callable
 from typing import Protocol
 
-from pydantic import BaseModel
+from pydantic import BaseModel, PrivateAttr
 
-from tokenwise.catalog import Model, Tier
+from tokenwise.catalog import Model, Tier, capable_models
 from tokenwise.classifier import classify
 from tokenwise.estimator import Estimate, estimate_cost
 from tokenwise.recommender import recommend
@@ -29,6 +29,7 @@ class GatewayResult(BaseModel):
     attempts: list[str]
     validated: bool
     cache_hit: bool = False
+    _baseline_usd: float | None = PrivateAttr(default=None)
 
 
 _TIERS = list(Tier)
@@ -54,7 +55,7 @@ class Gateway:
     def complete(self, task: str, user: str = "anonymous") -> GatewayResult:
         if task in self._cache:
             cached = self._cache[task].model_copy(update={"cache_hit": True})
-            self._record_cache_hit(user, task, cached.model_id)
+            self._record_cache_hit(user, task, cached)
             return cached
         recommendation = recommend(task, self._catalog)
         model_id = recommendation.model_id
@@ -73,13 +74,22 @@ class Gateway:
             completions.append(self._provider.complete(model_id, task))
             text, validated = completions[-1].text, self._validator(task, completions[-1].text)
         result = GatewayResult(text=text, model_id=model_id, attempts=attempts, validated=validated)
+        advanced = capable_models(self._catalog, Tier.ADVANCED)
+        result._baseline_usd = min(
+            (estimate_cost(m, _billed(completions[-1])) for m in advanced), default=None
+        )
         if validated:
             self._cache[task] = result
-        self._record(user, recommendation.category, attempts, completions)
+        self._record(user, recommendation.category, attempts, completions, result._baseline_usd)
         return result
 
     def _record(
-        self, user: str, category: str, attempts: list[str], completions: list[Completion]
+        self,
+        user: str,
+        category: str,
+        attempts: list[str],
+        completions: list[Completion],
+        baseline_usd: float | None,
     ) -> None:
         if self._usage_log is None:
             return
@@ -96,23 +106,25 @@ class Gateway:
                 ),
                 cache_hit=False,
                 escalations=len(attempts) - 1,
-            )
+            ),
+            baseline_usd=baseline_usd,
         )
 
-    def _record_cache_hit(self, user: str, task: str, model_id: str) -> None:
+    def _record_cache_hit(self, user: str, task: str, result: GatewayResult) -> None:
         if self._usage_log is None:
             return
         self._usage_log.record(
             UsageEntry(
                 user=user,
                 category=classify(task).category,
-                model_id=model_id,
+                model_id=result.model_id,
                 input_tokens=0,
                 output_tokens=0,
                 cost_usd=0.0,
                 cache_hit=True,
                 escalations=0,
-            )
+            ),
+            baseline_usd=result._baseline_usd,
         )
 
     def _model(self, model_id: str) -> Model:
