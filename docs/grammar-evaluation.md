@@ -1,6 +1,14 @@
 # Lightweight versus standard grammar evaluation
 
-This follow-up to the [routing benchmark](quality.md) evaluates minimal edits to 50 different sentences. The [answer key](../src/tokenwise/data/grammar_eval.yaml) contains ten cases each for agreement, verb forms, punctuation, meaning-sensitive edits, and leaving a correct sentence unchanged. Review and freeze the key before collecting answers. The set is intended for evaluation only.
+This follow-up to the [routing benchmark](quality.md) evaluates minimal edits to 50 different sentences. The [answer key](../src/tokenwise/data/grammar_eval.yaml) contains ten cases each for agreement, verb forms, punctuation, meaning-sensitive edits, and leaving a correct sentence unchanged. The set is intended for evaluation only.
+
+## Frozen key
+
+The pre-collection review covered all 50 cases. Two agreement prompts were reworded: one admitted a past-tense reading of “fit,” and the other depended on the disputed number of “neither of.” Six acceptable editorial variants were added for introductory commas, expanded contractions, and dash spacing. A test covers the quoted question with an introductory comma. Retain this key for the first paired run and report any later editorial judgments separately.
+
+- Key commit: `4a33e71`
+- SHA-256 of `src/tokenwise/data/grammar_eval.yaml`: `5e5b05992a6dd6857ef9a8025f19f7d92d0e676a8fb6e9cfd9a83437e8862fe3`
+
 
 ## Collect paired answers
 
