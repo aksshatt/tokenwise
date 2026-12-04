@@ -2,6 +2,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
+import pytest
 import yaml
 
 from tokenwise.cli import main
@@ -67,3 +68,21 @@ def test_score_grammar_compares_alternatives_meaning_and_cost(tmp_path, capsys):
     assert low["estimated_cost_usd"] == 0.0035
     assert report["standard"]["estimated_cost_usd"] == 0.0105
     assert report["relative_score"] == 0.96 and report["meets_target"] is True
+
+
+@pytest.mark.parametrize("change", ["missing", "duplicate", "unknown"])
+def test_rejects_runs_without_exactly_one_response_per_case(tmp_path, capsys, change):
+    light, standard = tmp_path / "light.json", tmp_path / "standard.json"
+    save_run(light, "claude-haiku")
+    save_run(standard, "claude-sonnet")
+    run = json.loads(light.read_text())
+    answers = run["responses"]
+    if change == "missing":
+        answers.pop()
+    elif change == "duplicate":
+        answers.append(answers[0])
+    else:
+        answers[-1]["id"] = "unknown"
+    light.write_text(json.dumps(run))
+    assert main(["score-grammar", str(light), str(standard)]) == 2
+    assert "exactly one response per case" in capsys.readouterr().err
