@@ -1,0 +1,34 @@
+# Lightweight versus standard grammar evaluation
+
+This follow-up to the [routing benchmark](quality.md) evaluates minimal edits to 50 different sentences. The [answer key](../src/tokenwise/data/grammar_eval.yaml) contains ten cases each for agreement, verb forms, punctuation, meaning-sensitive edits, and leaving a correct sentence unchanged. Review and freeze the key before collecting answers. The set is intended for evaluation only.
+
+## Collect paired answers
+
+Use the same model settings where supported. Record the TokenWise commit, API model version, settings and date alongside each run so the comparison can be repeated. Send each sentence as a separate request, with this instruction followed by the sentence:
+
+> Copyedit the sentence for formal written English. Make the smallest correction needed. Preserve meaning, names, numbers, and qualifiers. If the sentence is already correct, return it unchanged. Return just the complete sentence.
+
+Keep the case ID, category and answer key out of the prompt. Save the answer verbatim and the provider-reported input and output tokens for that case. Include refusals and empty answers as returned. A transport error leaves the comparison incomplete until the missing response is obtained.
+
+## Score offline
+
+Save one JSON file per model. This excerpt shows the shape of one saved response. A complete file needs all 50 distinct IDs, in any order.
+
+```json
+{
+  "model_id": "claude-haiku",
+  "responses": [
+    {"id": "agreement-01", "answer": "Each of the spare keys fits the side door.", "input_tokens": 48, "output_tokens": 11}
+  ]
+}
+```
+
+Use the lightweight and standard catalog IDs (currently `claude-haiku` and `claude-sonnet`) in their respective files. Token counts in the example are illustrative. Run:
+
+```bash
+uv run tokenwise score-grammar lightweight.json standard.json
+```
+
+The JSON report includes correct counts by category, IDs to review, token totals, and estimated USD at catalog rates. Each case earns one point for matching any predeclared answer after normalizing whitespace and curly quotes. The comparison preserves case, punctuation, negation and numbers. A grammatical rewrite that the key omits can still score zero. Review missed IDs side by side and annotate acceptable variants and changes of meaning separately from the frozen score.
+
+`relative_score` is lightweight correct divided by standard correct. `meets_target` requires a relative score of at least 0.95 and strictly lower estimated cost. If standard scores zero, the relative score is null and the target is unmet. Review both absolute scores and meaning-sensitive misses before making a routing decision. With 50 cases, one answer moves absolute accuracy by two percentage points. Catalog prices are placeholders; reported USD is an estimate.
