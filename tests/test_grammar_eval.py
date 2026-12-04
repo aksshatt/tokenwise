@@ -1,7 +1,10 @@
+import json
 from collections import Counter
 from pathlib import Path
 
 import yaml
+
+from tokenwise.cli import main
 
 KEY = Path(__file__).parents[1] / "src/tokenwise/data/grammar_eval.yaml"
 
@@ -19,3 +22,48 @@ def test_grammar_answer_key_has_fifty_distinct_balanced_cases():
     for c in cases:
         assert c["accepted"] and all(isinstance(a, str) and a.strip() for a in c["accepted"])
         assert (c["text"] in c["accepted"]) == (c["category"] == "unchanged")
+
+
+def save_run(path, model_id, edits=None):
+    edits = edits or {}
+    cases = yaml.safe_load(KEY.read_text())
+    path.write_text(
+        json.dumps(
+            {
+                "model_id": model_id,
+                "responses": [
+                    {
+                        "id": c["id"],
+                        "answer": edits.get(c["id"], c["accepted"][0]),
+                        "input_tokens": 20,
+                        "output_tokens": 10,
+                    }
+                    for c in cases
+                ],
+            }
+        )
+    )
+
+
+def test_score_grammar_compares_alternatives_meaning_and_cost(tmp_path, capsys):
+    light, standard = tmp_path / "light.json", tmp_path / "standard.json"
+    save_run(
+        light,
+        "claude-haiku",
+        {
+            "punctuation-02": "The fuse blew; the hallway went dark.",
+            "meaning-02": "Unlock the gate when the bell stops.",
+            "unchanged-04": "The dog wagged it\u2019s tail.",
+        },
+    )
+    save_run(standard, "claude-sonnet")
+    assert main(["score-grammar", str(light), str(standard)]) == 0
+    report = json.loads(capsys.readouterr().out)
+    low = report["lightweight"]
+    assert low["correct"] == 48 and report["standard"]["correct"] == 50
+    assert low["missed_ids"] == ["meaning-02", "unchanged-04"]
+    assert low["correct_by_category"]["meaning"] == 9
+    assert (low["input_tokens"], low["output_tokens"]) == (1000, 500)
+    assert low["estimated_cost_usd"] == 0.0035
+    assert report["standard"]["estimated_cost_usd"] == 0.0105
+    assert report["relative_score"] == 0.96 and report["meets_target"] is True
