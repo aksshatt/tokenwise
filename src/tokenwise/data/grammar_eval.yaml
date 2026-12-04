@@ -1,8 +1,8 @@
 - id: agreement-01
   category: agreement
-  text: "Each of the spare keys fit the side door."
+  text: "Each of the spare keys have a brass tag."
   accepted:
-    - "Each of the spare keys fits the side door."
+    - "Each of the spare keys has a brass tag."
 - id: agreement-02
   category: agreement
   text: "Two cartons of milk was left on the step."
@@ -180,9 +180,9 @@
     - "Imani lent me her notes, but I haven't returned them yet."
 - id: meaning-05
   category: meaning
-  text: "Neither of the two samples contain lead."
+  text: "Not a single sample from either batch contain lead."
   accepted:
-    - "Neither of the two samples contains lead."
+    - "Not a single sample from either batch contains lead."
 - id: meaning-06
   category: meaning
   text: "If the alarm ring twice, stay inside."

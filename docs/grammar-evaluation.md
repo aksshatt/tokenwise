@@ -18,7 +18,7 @@ Save one JSON file per model. This excerpt shows the shape of one saved response
 {
   "model_id": "claude-haiku",
   "responses": [
-    {"id": "agreement-01", "answer": "Each of the spare keys fits the side door.", "input_tokens": 48, "output_tokens": 11}
+    {"id": "agreement-01", "answer": "Each of the spare keys has a brass tag.", "input_tokens": 48, "output_tokens": 11}
   ]
 }
 ```
