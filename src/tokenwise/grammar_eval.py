@@ -45,6 +45,8 @@ def score(path: Path, tier: Tier, catalog: list[Model], cases: list[dict]) -> Sc
     if model is None:
         raise ValueError(f"{path}: expected a catalog model in tier {tier}")
     answers = {a.id: a for a in run.responses}
+    if len(answers) != len(run.responses) or set(answers) != {c["id"] for c in cases}:
+        raise ValueError(f"{path}: expected exactly one response per case in the answer key")
     missed = []
     by_category = {}
     for case in cases:

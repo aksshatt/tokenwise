@@ -47,7 +47,12 @@ def main(
     args = _parser().parse_args(argv)
     catalog = default_catalog() if catalog is None else catalog
     if args.command == "score-grammar":
-        print(json.dumps(compare(args.lightweight, args.standard, catalog), indent=2))
+        try:
+            report = compare(args.lightweight, args.standard, catalog)
+        except (OSError, ValueError) as error:
+            print(f"score-grammar: {error}", file=sys.stderr)
+            return 2
+        print(json.dumps(report, indent=2))
         return 0
     if args.command == "benchmark":
         if args.live:
