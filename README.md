@@ -97,6 +97,10 @@ Codex support follows once the catalog has verified OpenAI model IDs.
 
 Model prices in `src/tokenwise/catalog.yaml` are placeholders. Replace them with your contracted prices.
 
+## Grammar evaluation
+
+Compare two saved runs on 50 grammar cases with `uv run tokenwise score-grammar lightweight.json standard.json`. See the [answer collection and scoring guide](docs/grammar-evaluation.md).
+
 ## Offline routing benchmark
 
 Run `uv run tokenwise benchmark` to reproduce this report. The 200 synthetic prompts cover
