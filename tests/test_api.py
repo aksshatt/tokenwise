@@ -22,6 +22,29 @@ def test_analyze_returns_recommendation_from_default_catalog():
     assert body["effort"] == "minimal"
 
 
+def test_prompt_optimizer_endpoint_returns_reviewable_result():
+    prompt = "Please update the README. Please update the README."
+
+    response = TestClient(app).post("/v1/optimize", json={"prompt": prompt})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["original"] == prompt
+    assert body["proposed"] == "Update the README."
+    assert body["optimized"] == "Update the README."
+    assert body["requirements"] == ["Update the README"]
+    assert body["proposed_requirements"] == body["requirements"]
+    assert body["accepted"] is True
+    assert body["tokens_saved"] > 0
+    assert "+Update the README." in body["diff"]
+
+
+def test_prompt_optimizer_endpoint_rejects_blank_prompts():
+    response = TestClient(app).post("/v1/optimize", json={"prompt": "   "})
+
+    assert response.status_code == 422
+
+
 def test_analyze_rejects_blank_task():
     response = TestClient(app).post("/v1/analyze", json={"task": "   "})
 
