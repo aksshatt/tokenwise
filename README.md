@@ -26,15 +26,17 @@ Week 1: rules-based classifier, model catalog, estimator, `POST /v1/analyze`.
 Week 2: effort clamping, CLI wrapper, gateway core (cache + escalation), usage log, hybrid ML classifier.
 Week 3: Anthropic completions, usage and savings API, benchmark, Docker Compose, and Rails reporting.
 
-### Classifier accuracy (5-fold CV, 92 hand-labelled tasks)
+### Classifier accuracy (5-fold stratified CV, 308 tasks, seed 0)
 
-| Classifier | Accuracy |
-|---|---|
-| Keyword rules | 28% |
-| ML (TF-IDF + logistic regression) | 61% |
-| Hybrid (ML if confidence ≥ 0.2, else rules) | 64% |
+| Classifier | Correct | Accuracy |
+|---|---:|---:|
+| Keyword rules | 85/308 | 27.6% |
+| ML (TF-IDF + logistic regression) | 268/308 | 87.0% |
+| Hybrid (ML if confidence ≥ 0.2, else rules) | 269/308 | 87.3% |
 
-The dataset is small; more labelled tasks are the next lever.
+The set contains the original 92 examples plus 216 synthetic additions, with 34–35 tasks per
+category. Synthetic prompts can make cross-validation optimistic; these scores are not a measure of
+accuracy on real user requests.
 
 ## Quick start
 
