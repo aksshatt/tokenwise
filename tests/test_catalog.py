@@ -72,3 +72,11 @@ models:
     )
 
     assert load_catalog(path)[0].cli_models == {"claude": "small"}
+
+
+def test_default_catalog_has_verified_codex_model_ids_and_effort_levels():
+    codex_models = {model.id: model for model in default_catalog() if "codex" in model.cli_models}
+
+    assert set(codex_models) == {"gpt-6-luna", "gpt-6.2-sol"}
+    assert all(model.cli_models["codex"] == model.id for model in codex_models.values())
+    assert all("minimal" not in model.effort_levels for model in codex_models.values())
