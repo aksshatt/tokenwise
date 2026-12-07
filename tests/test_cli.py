@@ -40,6 +40,21 @@ def test_analyze_can_recommend_a_codex_model(capsys):
     assert json.loads(capsys.readouterr().out)["model_id"] == "gpt-6-luna"
 
 
+def test_optimize_prompt_prints_a_diff_and_token_savings(capsys):
+    prompt = "Please update the README. Please update the README."
+
+    exit_code = main(["optimize-prompt", prompt])
+
+    assert exit_code == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["original"] == prompt
+    assert result["optimized"] == "Update the README."
+    assert result["accepted"] is True
+    assert result["tokens_saved"] > 0
+    assert "-Please update the README. Please update the README." in result["diff"]
+    assert "+Update the README." in result["diff"]
+
+
 def test_run_claude_launches_claude_code_with_recommended_alias():
     launched = []
 
