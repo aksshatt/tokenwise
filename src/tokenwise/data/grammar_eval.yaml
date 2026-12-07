@@ -1,0 +1,260 @@
+- id: agreement-01
+  category: agreement
+  text: "Each of the spare keys have a brass tag."
+  accepted:
+    - "Each of the spare keys has a brass tag."
+- id: agreement-02
+  category: agreement
+  text: "Two cartons of milk was left on the step."
+  accepted:
+    - "Two cartons of milk were left on the step."
+- id: agreement-03
+  category: agreement
+  text: "The list of ingredients include sesame."
+  accepted:
+    - "The list of ingredients includes sesame."
+- id: agreement-04
+  category: agreement
+  text: "Across the river stands three empty cottages."
+  accepted:
+    - "Across the river stand three empty cottages."
+- id: agreement-05
+  category: agreement
+  text: "My scissors is in the blue drawer."
+  accepted:
+    - "My scissors are in the blue drawer."
+- id: agreement-06
+  category: agreement
+  text: "One of our neighbors keep bees."
+  accepted:
+    - "One of our neighbors keeps bees."
+- id: agreement-07
+  category: agreement
+  text: "Both the nurse and the porter knows the code."
+  accepted:
+    - "Both the nurse and the porter know the code."
+- id: agreement-08
+  category: agreement
+  text: "The news from the islands were encouraging."
+  accepted:
+    - "The news from the islands was encouraging."
+- id: agreement-09
+  category: agreement
+  text: "The musicians who plays on Fridays live nearby."
+  accepted:
+    - "The musicians who play on Fridays live nearby."
+- id: agreement-10
+  category: agreement
+  text: "A box of screws, along with two hinges, were missing."
+  accepted:
+    - "A box of screws, along with two hinges, was missing."
+- id: verb_form-01
+  category: verb_form
+  text: "Yesterday Lila buy a secondhand violin."
+  accepted:
+    - "Yesterday Lila bought a secondhand violin."
+    - "Yesterday, Lila bought a secondhand violin."
+- id: verb_form-02
+  category: verb_form
+  text: "The ferry has already went home."
+  accepted:
+    - "The ferry has already gone home."
+- id: verb_form-03
+  category: verb_form
+  text: "Did you mailed the invitation on Tuesday?"
+  accepted:
+    - "Did you mail the invitation on Tuesday?"
+- id: verb_form-04
+  category: verb_form
+  text: "I am write the minutes as we speak."
+  accepted:
+    - "I am writing the minutes as we speak."
+- id: verb_form-05
+  category: verb_form
+  text: "By noon the painter had ran out of ochre."
+  accepted:
+    - "By noon the painter had run out of ochre."
+    - "By noon, the painter had run out of ochre."
+- id: verb_form-06
+  category: verb_form
+  text: "We will met the guide outside the museum."
+  accepted:
+    - "We will meet the guide outside the museum."
+- id: verb_form-07
+  category: verb_form
+  text: "The flag was tore during the storm."
+  accepted:
+    - "The flag was torn during the storm."
+- id: verb_form-08
+  category: verb_form
+  text: "Please let Arun finishes his question."
+  accepted:
+    - "Please let Arun finish his question."
+- id: verb_form-09
+  category: verb_form
+  text: "Suki enjoys to swim before sunrise."
+  accepted:
+    - "Suki enjoys swimming before sunrise."
+- id: verb_form-10
+  category: verb_form
+  text: "They have been wait here since dawn."
+  accepted:
+    - "They have been waiting here since dawn."
+- id: punctuation-01
+  category: punctuation
+  text: "Please pass the salt Maya."
+  accepted:
+    - "Please pass the salt, Maya."
+- id: punctuation-02
+  category: punctuation
+  text: "The fuse blew the hallway went dark."
+  accepted:
+    - "The fuse blew. The hallway went dark."
+    - "The fuse blew; the hallway went dark."
+    - "The fuse blew—the hallway went dark."
+    - "The fuse blew — the hallway went dark."
+- id: punctuation-03
+  category: punctuation
+  text: "Whos taking the night shift?"
+  accepted:
+    - "Who's taking the night shift?"
+    - "Who is taking the night shift?"
+- id: punctuation-04
+  category: punctuation
+  text: "We cant open the kiln yet."
+  accepted:
+    - "We can't open the kiln yet."
+    - "We cannot open the kiln yet."
+- id: punctuation-05
+  category: punctuation
+  text: "At the desk I asked, \"Where is Gate 4\""
+  accepted:
+    - "At the desk I asked, \"Where is Gate 4?\""
+    - "At the desk, I asked, \"Where is Gate 4?\""
+- id: punctuation-06
+  category: punctuation
+  text: "Thats the only copy of the lease."
+  accepted:
+    - "That's the only copy of the lease."
+    - "That is the only copy of the lease."
+- id: punctuation-07
+  category: punctuation
+  text: "The studio lost its lease however, the classes will continue."
+  accepted:
+    - "The studio lost its lease; however, the classes will continue."
+    - "The studio lost its lease. However, the classes will continue."
+- id: punctuation-08
+  category: punctuation
+  text: "My only sister Leena, studies geology."
+  accepted:
+    - "My only sister, Leena, studies geology."
+- id: punctuation-09
+  category: punctuation
+  text: "The forecast calls for hail)"
+  accepted:
+    - "The forecast calls for hail."
+- id: punctuation-10
+  category: punctuation
+  text: "The tenants paid for two weeks rent in advance."
+  accepted:
+    - "The tenants paid for two weeks' rent in advance."
+- id: meaning-01
+  category: meaning
+  text: "Only one of the four ovens are working."
+  accepted:
+    - "Only one of the four ovens is working."
+- id: meaning-02
+  category: meaning
+  text: "Do not unlock the gate until the bell stop."
+  accepted:
+    - "Do not unlock the gate until the bell stops."
+- id: meaning-03
+  category: meaning
+  text: "Fewer than six seats was reserved for guests."
+  accepted:
+    - "Fewer than six seats were reserved for guests."
+- id: meaning-04
+  category: meaning
+  text: "Imani lent me her notes, but I haven't returned it yet."
+  accepted:
+    - "Imani lent me her notes, but I haven't returned them yet."
+- id: meaning-05
+  category: meaning
+  text: "Not a single sample from either batch contain lead."
+  accepted:
+    - "Not a single sample from either batch contains lead."
+- id: meaning-06
+  category: meaning
+  text: "If the alarm ring twice, stay inside."
+  accepted:
+    - "If the alarm rings twice, stay inside."
+- id: meaning-07
+  category: meaning
+  text: "The first dose must be took after lunch."
+  accepted:
+    - "The first dose must be taken after lunch."
+- id: meaning-08
+  category: meaning
+  text: "No more than one visitor are allowed in the ward."
+  accepted:
+    - "No more than one visitor is allowed in the ward."
+- id: meaning-09
+  category: meaning
+  text: "The tickets cost €18 each, except on Mondays, when it cost €12."
+  accepted:
+    - "The tickets cost €18 each, except on Mondays, when they cost €12."
+- id: meaning-10
+  category: meaning
+  text: "Mira did not sold either painting at the fair."
+  accepted:
+    - "Mira did not sell either painting at the fair."
+- id: unchanged-01
+  category: unchanged
+  text: "The parcel that arrived this morning is for Noor."
+  accepted:
+    - "The parcel that arrived this morning is for Noor."
+- id: unchanged-02
+  category: unchanged
+  text: "I wish I were a little taller."
+  accepted:
+    - "I wish I were a little taller."
+- id: unchanged-03
+  category: unchanged
+  text: "We had eaten before the power went out."
+  accepted:
+    - "We had eaten before the power went out."
+- id: unchanged-04
+  category: unchanged
+  text: "The dog wagged its tail."
+  accepted:
+    - "The dog wagged its tail."
+- id: unchanged-05
+  category: unchanged
+  text: "She asked whether the bridge was open."
+  accepted:
+    - "She asked whether the bridge was open."
+- id: unchanged-06
+  category: unchanged
+  text: "Everyone brought their own water bottle."
+  accepted:
+    - "Everyone brought their own water bottle."
+- id: unchanged-07
+  category: unchanged
+  text: "A pair of boots sits by the mat."
+  accepted:
+    - "A pair of boots sits by the mat."
+- id: unchanged-08
+  category: unchanged
+  text: "Only the west entrance closes at six."
+  accepted:
+    - "Only the west entrance closes at six."
+- id: unchanged-09
+  category: unchanged
+  text: "It's the baker's turn to lock up."
+  accepted:
+    - "It's the baker's turn to lock up."
+- id: unchanged-10
+  category: unchanged
+  text: "Had we left any later, we would have missed the tide."
+  accepted:
+    - "Had we left any later, we would have missed the tide."

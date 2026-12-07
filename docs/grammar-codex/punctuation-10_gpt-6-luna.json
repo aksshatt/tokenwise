@@ -1,0 +1,1 @@
+{"id": "punctuation-10", "model": "gpt-6-luna", "answer": "The tenants paid for two weeks’ rent in advance.", "usage": {"input_tokens": 9766, "cached_input_tokens": 4864, "cache_write_input_tokens": 0, "output_tokens": 15, "reasoning_output_tokens": 0}}

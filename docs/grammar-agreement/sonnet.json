@@ -1,0 +1,179 @@
+{
+  "model_id": "claude-sonnet",
+  "metadata": {
+    "key_sha256": "5e5b05992a6dd6857ef9a8025f19f7d92d0e676a8fb6e9cfd9a83437e8862fe3",
+    "git_commit": "419ec2ae529564ef5a5ea471c395f02daf99c64a",
+    "started_utc": "2026-12-04T06:20:36.659632+00:00",
+    "cli_version": "2.1.336 (Claude Code)",
+    "flags": [
+      "-p",
+      "--tools",
+      "",
+      "--strict-mcp-config",
+      "--safe-mode",
+      "--disable-slash-commands",
+      "--no-session-persistence",
+      "--setting-sources",
+      "",
+      "--output-format",
+      "json",
+      "--effort",
+      "low",
+      "--system-prompt",
+      "Follow the user's copyediting instructions."
+    ],
+    "prompt": "Copyedit the sentence for formal written English. Make the smallest correction needed. Preserve meaning, names, numbers, and qualifiers. If the sentence is already correct, return it unchanged. Return just the complete sentence."
+  },
+  "responses": [
+    {
+      "id": "agreement-01",
+      "answer": "Each of the spare keys has a brass tag.",
+      "input_tokens": 658,
+      "output_tokens": 17,
+      "usage": {
+        "input_tokens": 2,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 656,
+        "output_tokens": 17
+      },
+      "reported_models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "id": "agreement-02",
+      "answer": "Two cartons of milk were left on the step.",
+      "input_tokens": 657,
+      "output_tokens": 16,
+      "usage": {
+        "input_tokens": 2,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 655,
+        "output_tokens": 16
+      },
+      "reported_models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "id": "agreement-03",
+      "answer": "The list of ingredients includes sesame.",
+      "input_tokens": 655,
+      "output_tokens": 15,
+      "usage": {
+        "input_tokens": 2,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 653,
+        "output_tokens": 15
+      },
+      "reported_models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "id": "agreement-04",
+      "answer": "Across the river stand three empty cottages.",
+      "input_tokens": 656,
+      "output_tokens": 15,
+      "usage": {
+        "input_tokens": 2,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 654,
+        "output_tokens": 15
+      },
+      "reported_models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "id": "agreement-05",
+      "answer": "My scissors are in the blue drawer.",
+      "input_tokens": 656,
+      "output_tokens": 15,
+      "usage": {
+        "input_tokens": 2,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 654,
+        "output_tokens": 15
+      },
+      "reported_models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "id": "agreement-06",
+      "answer": "One of our neighbors keeps bees.",
+      "input_tokens": 655,
+      "output_tokens": 15,
+      "usage": {
+        "input_tokens": 2,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 653,
+        "output_tokens": 15
+      },
+      "reported_models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "id": "agreement-07",
+      "answer": "Both the nurse and the porter know the code.",
+      "input_tokens": 658,
+      "output_tokens": 16,
+      "usage": {
+        "input_tokens": 2,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 656,
+        "output_tokens": 16
+      },
+      "reported_models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "id": "agreement-08",
+      "answer": "The news from the islands was encouraging.",
+      "input_tokens": 655,
+      "output_tokens": 14,
+      "usage": {
+        "input_tokens": 2,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 653,
+        "output_tokens": 14
+      },
+      "reported_models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "id": "agreement-09",
+      "answer": "The musicians who play on Fridays live nearby.",
+      "input_tokens": 660,
+      "output_tokens": 18,
+      "usage": {
+        "input_tokens": 2,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 658,
+        "output_tokens": 18
+      },
+      "reported_models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "id": "agreement-10",
+      "answer": "A box of screws, along with two hinges, was missing.",
+      "input_tokens": 660,
+      "output_tokens": 19,
+      "usage": {
+        "input_tokens": 2,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 658,
+        "output_tokens": 19
+      },
+      "reported_models": [
+        "claude-sonnet-5-5"
+      ]
+    }
+  ]
+}
