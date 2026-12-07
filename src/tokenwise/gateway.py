@@ -17,7 +17,7 @@ class Completion(BaseModel):
 
 
 class Provider(Protocol):
-    def complete(self, model_id: str, prompt: str) -> Completion: ...
+    def complete(self, model_id: str, prompt: str, effort: str | None = None) -> Completion: ...
 
 
 Validator = Callable[[str, str], bool]
@@ -44,12 +44,14 @@ class Gateway:
         max_escalations: int = 2,
         usage_log: UsageLog | None = None,
         cache: dict[str, GatewayResult] | None = None,
-        provider_name: str = "anthropic",
+        provider_name: str | None = "anthropic",
     ) -> None:
         self._usage_log = usage_log
         self._max_escalations = max_escalations
         self._provider = provider
-        self._catalog = [model for model in catalog if model.provider == provider_name]
+        self._catalog = [
+            model for model in catalog if provider_name is None or model.provider == provider_name
+        ]
         self._validator = validator
         self._cache = cache if cache is not None else {}
 
@@ -61,7 +63,7 @@ class Gateway:
         recommendation = recommend(task, self._catalog)
         model_id = recommendation.model_id
         attempts = [model_id]
-        completions = [self._provider.complete(model_id, task)]
+        completions = [self._complete(model_id, task, recommendation.effort.value)]
         text, validated = completions[-1].text, self._validator(task, completions[-1].text)
         initial_tier = self._model(model_id).tier
         for tier in _TIERS[_TIERS.index(initial_tier) + 1 :]:
@@ -72,7 +74,7 @@ class Gateway:
                 continue
             model_id = min(candidates, key=lambda m: m.input_per_mtok + m.output_per_mtok).id
             attempts.append(model_id)
-            completions.append(self._provider.complete(model_id, task))
+            completions.append(self._complete(model_id, task, recommendation.effort.value))
             text, validated = completions[-1].text, self._validator(task, completions[-1].text)
         result = GatewayResult(text=text, model_id=model_id, attempts=attempts, validated=validated)
         advanced = capable_models(self._catalog, Tier.ADVANCED)
@@ -130,6 +132,17 @@ class Gateway:
 
     def _model(self, model_id: str) -> Model:
         return next(m for m in self._catalog if m.id == model_id)
+
+    def _complete(self, model_id: str, task: str, requested_effort: str) -> Completion:
+        model = self._model(model_id)
+        levels = ["minimal", "low", "medium", "high", "max"]
+        supported = [level for level in levels if level in model.effort_levels]
+        requested_index = levels.index(requested_effort)
+        effort = next(
+            (level for level in supported if levels.index(level) >= requested_index),
+            supported[-1],
+        )
+        return self._provider.complete(model_id, task, effort)
 
 
 def _billed(completion: Completion) -> Estimate:
