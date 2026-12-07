@@ -115,10 +115,10 @@ uv run tokenwise optimize-prompt "Please update the README. Please update the RE
 
 The JSON output includes the original and proposed prompts, a unified diff, extracted requirements
 from both versions, whether the proposal passed the preservation check, and estimated token savings.
-The initial heuristic only removes a leading “Please” and exact duplicate sentences in a single-line
-prompt. Multiline prompts are left unchanged. Requirements are compared as normalized sentences, so
-paraphrases fail closed; this check is not a semantic proof. Token counts use the project’s chars-per-
-token estimate.
+The heuristic removes a leading “Please” and exact duplicates while preserving multiline and bullet
+formatting. Fenced code blocks stay unchanged and are checked verbatim. Requirements are compared as
+normalized sentences or lines, so paraphrases fail closed; this check is not a semantic proof. Token
+counts use the project’s chars-per-token estimate.
 
 The same preview is available at `POST /v1/optimize` with `{"prompt": "..."}`. Blank prompts
 return `422`; the endpoint makes no model or provider call.
