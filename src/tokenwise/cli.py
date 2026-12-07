@@ -11,6 +11,7 @@ from tokenwise.benchmark import DATASET, benchmark
 from tokenwise.catalog import Model, default_catalog
 from tokenwise.grammar_eval import compare
 from tokenwise.ml_classifier import default_hybrid
+from tokenwise.prompt_optimizer import optimize_prompt
 from tokenwise.recommender import NoCapableModelError, recommend
 
 
@@ -36,6 +37,8 @@ def _parser() -> argparse.ArgumentParser:
     grammar = commands.add_parser("score-grammar", help="Compare two saved grammar runs offline")
     grammar.add_argument("lightweight", type=Path)
     grammar.add_argument("standard", type=Path)
+    optimize = commands.add_parser("optimize-prompt", help="Preview a conservative prompt rewrite")
+    optimize.add_argument("prompt")
     bench = commands.add_parser("benchmark", help="Compare routing costs on labelled tasks")
     bench.add_argument("--live", action="store_true", help="Score two paid completions per task")
     bench.add_argument("--dataset", type=Path, default=DATASET)
@@ -66,6 +69,9 @@ def main(
             print(f"score-grammar: {error}", file=sys.stderr)
             return 2
         print(json.dumps(report, indent=2))
+        return 0
+    if args.command == "optimize-prompt":
+        print(optimize_prompt(args.prompt).model_dump_json(indent=2))
         return 0
     if args.command == "benchmark":
         if args.live:
