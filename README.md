@@ -103,6 +103,21 @@ Claude prices in `src/tokenwise/catalog.yaml` remain placeholders. The Codex ent
 OpenAI API list rates for estimated costs, which may differ from Codex CLI quota or subscription
 billing. Replace catalog prices with your contracted rates. See OpenAI's [GPT-6 Luna pricing](https://developers.openai.com/api/docs/models/gpt-6-luna), [GPT-6.2 Sol pricing](https://developers.openai.com/api/docs/models/gpt-6.2-sol), and [Codex CLI configuration reference](https://developers.openai.com/codex/config-reference/).
 
+## Prompt optimization
+
+Preview a conservative rewrite without calling a model:
+
+```bash
+uv run tokenwise optimize-prompt "Please update the README. Please update the README."
+```
+
+The JSON output includes the original and proposed prompts, a unified diff, extracted requirements
+from both versions, whether the proposal passed the preservation check, and estimated token savings.
+The initial heuristic only removes a leading “Please” and exact duplicate sentences in a single-line
+prompt. Multiline prompts are left unchanged. Requirements are compared as normalized sentences, so
+paraphrases fail closed; this check is not a semantic proof. Token counts use the project’s chars-per-
+token estimate.
+
 ## Grammar evaluation
 
 Compare two saved runs on 50 grammar cases with `uv run tokenwise score-grammar lightweight.json standard.json`. See the [answer collection and scoring guide](docs/grammar-evaluation.md).
