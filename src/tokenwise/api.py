@@ -11,6 +11,7 @@ from tokenwise.anthropic_provider import AnthropicProvider
 from tokenwise.catalog import Model, default_catalog
 from tokenwise.gateway import Gateway, GatewayResult, Provider
 from tokenwise.ml_classifier import default_hybrid
+from tokenwise.prompt_optimizer import PromptOptimization, optimize_prompt
 from tokenwise.recommender import Recommendation, recommend
 from tokenwise.usage import UsageLog
 
@@ -31,9 +32,18 @@ class AnalyzeRequest(BaseModel):
     task: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
+class OptimizeRequest(BaseModel):
+    prompt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.post("/v1/optimize")
+def optimize(request: OptimizeRequest) -> PromptOptimization:
+    return optimize_prompt(request.prompt)
 
 
 @app.post("/v1/analyze")

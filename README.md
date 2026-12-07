@@ -120,6 +120,9 @@ prompt. Multiline prompts are left unchanged. Requirements are compared as norma
 paraphrases fail closed; this check is not a semantic proof. Token counts use the project’s chars-per-
 token estimate.
 
+The same preview is available at `POST /v1/optimize` with `{"prompt": "..."}`. Blank prompts
+return `422`; the endpoint makes no model or provider call.
+
 ## Grammar evaluation
 
 Compare two saved runs on 50 grammar cases with `uv run tokenwise score-grammar lightweight.json standard.json`. See the [answer collection and scoring guide](docs/grammar-evaluation.md).
