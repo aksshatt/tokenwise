@@ -1,0 +1,1 @@
+{"id": "verb_form-03", "model": "gpt-6-luna", "answer": "Did you mail the invitation on Tuesday?", "usage": {"input_tokens": 9762, "cached_input_tokens": 8320, "cache_write_input_tokens": 0, "output_tokens": 12, "reasoning_output_tokens": 0}}

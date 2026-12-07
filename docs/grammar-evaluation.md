@@ -82,3 +82,25 @@ uv run tokenwise score-grammar lightweight.json standard.json
 The JSON report includes correct counts by category, IDs to review, token totals, and estimated USD at catalog rates. Each case earns one point for matching any predeclared answer after normalizing whitespace and curly quotes. The comparison preserves case, punctuation, negation and numbers. A grammatical rewrite that the key omits can still score zero. Review missed IDs side by side and annotate acceptable variants and changes of meaning separately from the frozen score.
 
 `relative_score` is lightweight correct divided by standard correct. `meets_target` requires a relative score of at least 0.95 and strictly lower estimated cost. If standard scores zero, the relative score is null and the target is unmet. Review both absolute scores and meaning-sensitive misses before making a routing decision. With 50 cases, one answer moves absolute accuracy by two percentage points. Catalog prices are placeholders; reported USD is an estimate.
+
+## Codex comparison
+
+The same frozen 50 cases were run through the local Codex CLI on December 5, 2026. Each
+model received each sentence once, alternating which model went first. CLI calls ran in
+fresh temporary directories with read-only sandboxing, shell and app tools disabled, web
+search disabled, and low reasoning effort. The CLI was Codex 0.173.0. Both models completed
+all 50 requests.
+
+| Codex model | Exact answers | Input tokens | Cached input tokens | Output tokens |
+|---|---:|---:|---:|---:|
+| gpt-6-luna | 46/50 (92%) | 488,203 | 390,400 | 665 |
+| gpt-6.2-sol | 47/50 (94%) | 590,205 | 495,232 | 663 |
+
+The relative score is 46/47, or 97.9%, above the 95% threshold. TokenWise's target also
+requires lower cost. The catalog has Claude prices, not verified Codex prices, so this
+comparison cannot establish the cost condition or support changing the router. Token counts
+include local Codex prompt overhead and cached input. No USD estimate is reported.
+
+The Codex response archive in grammar-codex/ records each answer and CLI-reported token
+counts. The Claude agreement-only archive in grammar-agreement/ is a separate, partial run.
+Do not combine the two providers' scores as if they formed one paired run.

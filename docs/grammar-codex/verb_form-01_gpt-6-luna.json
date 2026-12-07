@@ -1,0 +1,1 @@
+{"id": "verb_form-01", "model": "gpt-6-luna", "answer": "Yesterday, Lila bought a secondhand violin.", "usage": {"input_tokens": 9765, "cached_input_tokens": 8320, "cache_write_input_tokens": 0, "output_tokens": 14, "reasoning_output_tokens": 0}}

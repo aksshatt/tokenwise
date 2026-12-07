@@ -1,0 +1,1 @@
+{"id": "verb_form-02", "model": "gpt-6.2-sol", "answer": "The ferry has already gone home.", "usage": {"input_tokens": 11801, "cached_input_tokens": 10368, "cache_write_input_tokens": 0, "output_tokens": 11, "reasoning_output_tokens": 0}}

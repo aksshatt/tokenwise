@@ -1,0 +1,1 @@
+{"id": "punctuation-05", "model": "gpt-6-luna", "answer": "At the desk, I asked, “Where is Gate 4?”", "usage": {"input_tokens": 9767, "cached_input_tokens": 8320, "cache_write_input_tokens": 0, "output_tokens": 18, "reasoning_output_tokens": 0}}
