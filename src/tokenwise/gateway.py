@@ -44,11 +44,12 @@ class Gateway:
         max_escalations: int = 2,
         usage_log: UsageLog | None = None,
         cache: dict[str, GatewayResult] | None = None,
+        provider_name: str = "anthropic",
     ) -> None:
         self._usage_log = usage_log
         self._max_escalations = max_escalations
         self._provider = provider
-        self._catalog = catalog
+        self._catalog = [model for model in catalog if model.provider == provider_name]
         self._validator = validator
         self._cache = cache if cache is not None else {}
 

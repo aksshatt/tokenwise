@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, Request
 from pydantic import BaseModel, StringConstraints
 
 from tokenwise.anthropic_provider import AnthropicProvider
-from tokenwise.catalog import default_catalog
+from tokenwise.catalog import Model, default_catalog
 from tokenwise.gateway import Gateway, GatewayResult, Provider
 from tokenwise.ml_classifier import default_hybrid
 from tokenwise.recommender import Recommendation, recommend
@@ -23,6 +23,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="TokenWise", lifespan=lifespan)
 
 
+def _anthropic_catalog() -> list[Model]:
+    return [model for model in default_catalog() if model.provider == "anthropic"]
+
+
 class AnalyzeRequest(BaseModel):
     task: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -34,7 +38,7 @@ def health() -> dict[str, str]:
 
 @app.post("/v1/analyze")
 def analyze(request: AnalyzeRequest) -> Recommendation:
-    return recommend(request.task, default_catalog(), classifier=default_hybrid().classify)
+    return recommend(request.task, _anthropic_catalog(), classifier=default_hybrid().classify)
 
 
 class CompleteRequest(AnalyzeRequest):
@@ -42,7 +46,7 @@ class CompleteRequest(AnalyzeRequest):
 
 
 def get_provider() -> Iterator[Provider]:
-    provider = AnthropicProvider(catalog=default_catalog())
+    provider = AnthropicProvider(catalog=_anthropic_catalog())
     try:
         yield provider
     finally:
@@ -55,7 +59,10 @@ def complete(
 ) -> GatewayResult:
     with closing(open_usage_log()) as usage_log:
         gateway = Gateway(
-            provider, default_catalog(), usage_log=usage_log, cache=request.state.completion_cache
+            provider,
+            _anthropic_catalog(),
+            usage_log=usage_log,
+            cache=request.state.completion_cache,
         )
         return gateway.complete(payload.task, payload.user)
 
