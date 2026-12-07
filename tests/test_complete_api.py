@@ -10,7 +10,7 @@ class FakeProvider:
     def __init__(self):
         self.calls = []
 
-    def complete(self, model_id, prompt):
+    def complete(self, model_id, prompt, effort=None):
         self.calls.append((model_id, prompt))
         return Completion(text="Corrected.", input_tokens=9, output_tokens=3)
 
@@ -19,6 +19,8 @@ class FakeProvider:
 def completion_client(monkeypatch, tmp_path):
     fake = FakeProvider()
     monkeypatch.setenv("TOKENWISE_USAGE_DB", str(tmp_path / "usage.db"))
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.setitem(api.app.dependency_overrides, api.get_provider, lambda: fake)
     with TestClient(api.app) as client:
         yield client, fake
@@ -38,6 +40,20 @@ def test_complete_routes_task_to_injected_provider(completion_client):
         "validated": True,
         "cache_hit": False,
     }
+
+
+def test_complete_uses_openai_catalog_when_only_openai_is_configured(
+    completion_client, monkeypatch
+):
+    client, provider = completion_client
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    task = "Correct the grammar in this paragraph"
+
+    response = client.post("/v1/complete", json={"task": task, "user": "priya"})
+
+    assert response.status_code == 200
+    assert provider.calls == [("gpt-6-luna", task)]
+    assert response.json()["model_id"] == "gpt-6-luna"
 
 
 def test_complete_records_usage_in_configured_database(completion_client, tmp_path):
