@@ -22,6 +22,16 @@ def test_bundled_examples_cover_every_category_with_several_each():
     assert min(categories.count(c) for c in set(categories)) >= 10
 
 
+def test_bundled_examples_have_at_least_three_hundred_unique_tasks():
+    examples = load_examples()
+    texts = [text for text, _ in examples]
+    categories = [category for _, category in examples]
+
+    assert len(examples) >= 300
+    assert len(texts) == len(set(texts))
+    assert min(categories.count(category) for category in set(categories)) >= 30
+
+
 def test_trained_model_predicts_category_with_confidence_for_unseen_wording():
     model = MlClassifier.train(load_examples())
 
@@ -52,7 +62,7 @@ def test_hybrid_falls_back_to_rules_when_not_confident():
 
 
 def test_hybrid_beats_rules_on_held_out_examples():
-    """Quality gate: guards measured accuracy (hybrid ~64% vs rules ~28%, 5-fold CV)."""
+    """Quality gate: hold 80% hybrid accuracy and at least a 50-point rules margin."""
     examples = load_examples()
     labels = [category for _, category in examples]
     hybrid_hits = rules_hits = 0
@@ -64,5 +74,5 @@ def test_hybrid_beats_rules_on_held_out_examples():
             rules_hits += classify(text).category == category
 
     hybrid_accuracy, rules_accuracy = hybrid_hits / len(examples), rules_hits / len(examples)
-    assert hybrid_accuracy >= 0.55
-    assert hybrid_accuracy - rules_accuracy >= 0.25
+    assert hybrid_accuracy >= 0.80
+    assert hybrid_accuracy - rules_accuracy >= 0.50
