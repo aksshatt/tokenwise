@@ -11,11 +11,23 @@ from tokenwise.benchmark import DATASET, benchmark
 from tokenwise.catalog import Model, default_catalog
 from tokenwise.grammar_eval import compare
 from tokenwise.ml_classifier import default_hybrid
-from tokenwise.recommender import recommend
+from tokenwise.recommender import NoCapableModelError, recommend
 
 
 def build_claude_command(model_alias: str, task: str) -> list[str]:
     return ["claude", "--model", model_alias, task]
+
+
+def build_codex_command(model_id: str, effort: str, task: str) -> list[str]:
+    return [
+        "codex",
+        "exec",
+        "--model",
+        model_id,
+        "-c",
+        f'model_reasoning_effort="{effort}"',
+        task,
+    ]
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -28,9 +40,10 @@ def _parser() -> argparse.ArgumentParser:
     bench.add_argument("--live", action="store_true", help="Score two paid completions per task")
     bench.add_argument("--dataset", type=Path, default=DATASET)
     analyze = commands.add_parser("analyze", help="Recommend model and effort for a task")
+    analyze.add_argument("--tool", choices=["claude", "codex"], default="claude")
     analyze.add_argument("task")
     run = commands.add_parser("run", help="Launch an AI tool with the recommended model")
-    run.add_argument("tool", choices=["claude"])
+    run.add_argument("tool", choices=["claude", "codex"])
     run.add_argument("task")
     return parser
 
@@ -56,14 +69,19 @@ def main(
         return 0
     if args.command == "benchmark":
         if args.live:
-            with closing(AnthropicProvider(catalog=catalog)) as provider:
-                print(benchmark(args.dataset, catalog, provider))
+            anthropic_catalog = [model for model in catalog if model.provider == "anthropic"]
+            with closing(AnthropicProvider(catalog=anthropic_catalog)) as provider:
+                print(benchmark(args.dataset, anthropic_catalog, provider))
         else:
             print(benchmark(args.dataset, catalog))
         return 0
-    if args.command == "run":
+    if args.command in {"analyze", "run"}:
         catalog = [m for m in catalog if args.tool in m.cli_models]
-    recommendation = recommend(args.task, catalog, classifier=default_hybrid().classify)
+    try:
+        recommendation = recommend(args.task, catalog, classifier=default_hybrid().classify)
+    except NoCapableModelError as error:
+        print(f"tokenwise: {error}", file=sys.stderr)
+        return 2
     if args.command == "analyze":
         print(recommendation.model_dump_json(indent=2))
         return 0
@@ -74,4 +92,8 @@ def main(
         f"estimated cost: ${recommendation.estimated_cost_usd:.4f}",
         file=sys.stderr,
     )
-    return runner(build_claude_command(alias, args.task))
+    if args.tool == "codex":
+        command = build_codex_command(alias, recommendation.effort, args.task)
+    else:
+        command = build_claude_command(alias, args.task)
+    return runner(command)

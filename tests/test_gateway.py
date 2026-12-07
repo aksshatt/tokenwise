@@ -37,6 +37,17 @@ def test_repeated_task_is_served_from_cache_without_calling_provider():
     assert first.cache_hit is False
 
 
+def test_gateway_can_restrict_candidates_to_a_provider():
+    provider = FakeProvider()
+
+    result = Gateway(provider, default_catalog(), provider_name="openai").complete(
+        "Correct the grammar in this paragraph"
+    )
+
+    assert result.model_id == "gpt-6-luna"
+    assert provider.calls == ["gpt-6-luna"]
+
+
 def test_escalates_to_next_tier_when_validation_fails():
     provider = FakeProvider()
     gateway = Gateway(
@@ -54,7 +65,7 @@ def test_escalates_to_next_tier_when_validation_fails():
 
 
 def test_escalation_attempts_each_available_stronger_tier_only_once():
-    small, _, big = default_catalog()
+    small, _, big = [model for model in default_catalog() if model.provider == "anthropic"]
     provider = FakeProvider()
     gateway = Gateway(provider, [small, big], validator=lambda task, text: False)
     assert gateway.complete("Correct the grammar").attempts == [small.id, big.id]

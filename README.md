@@ -88,14 +88,20 @@ restart. SQLite records usage under the supplied user label, including cache hit
 ```bash
 uv run tokenwise analyze "Rename variable usr to user"   # print recommendation JSON
 uv run tokenwise run claude "Rename variable usr to user" # launch Claude Code with the recommended model
+uv run tokenwise analyze --tool codex "Rename variable usr to user"
+uv run tokenwise run codex "Rename variable usr to user" # launch Codex CLI with model and effort
 ```
 
 `run` prints the plan to stderr first, for example
 `tokenwise → model: haiku | effort: minimal | estimated cost: $0.0015`.
 Claude Code is launched with `--model`; set the recommended effort in Claude Code yourself.
-Codex support follows once the catalog has verified OpenAI model IDs.
+Codex launches `codex exec` with the selected model and `model_reasoning_effort`. Codex model
+selection is available for the verified `gpt-6-luna` and `gpt-6.2-sol` IDs; advanced tasks need a
+Codex model at the advanced tier, which is not configured yet.
 
-Model prices in `src/tokenwise/catalog.yaml` are placeholders. Replace them with your contracted prices.
+Claude prices in `src/tokenwise/catalog.yaml` remain placeholders. The Codex entries use published
+OpenAI API list rates for estimated costs, which may differ from Codex CLI quota or subscription
+billing. Replace catalog prices with your contracted rates. See OpenAI's [GPT-6 Luna pricing](https://developers.openai.com/api/docs/models/gpt-6-luna), [GPT-6.2 Sol pricing](https://developers.openai.com/api/docs/models/gpt-6.2-sol), and [Codex CLI configuration reference](https://developers.openai.com/codex/config-reference/).
 
 ## Grammar evaluation
 
@@ -106,11 +112,13 @@ Compare two saved runs on 50 grammar cases with `uv run tokenwise score-grammar 
 Run `uv run tokenwise benchmark` to reproduce this report. The 200 synthetic prompts cover
 eight task templates with 25 variations each. They are separate from the 92 training examples.
 Tier matches compare the recommended tier with the category label. Both cost estimates use the
-same predicted token counts and the catalog's placeholder prices.
+same predicted token counts and catalog rates. The routed estimate can use Codex API list rates;
+Codex CLI subscription or quota billing may differ. The advanced baseline is Claude Opus because
+no advanced Codex model is configured.
 
 | Tasks | Tier matches | Routed estimate | Advanced estimate | Estimated savings |
 |---:|---:|---:|---:|---:|
-| 200 | 151/200 | $88.076529 | $110.618325 | $22.541796 |
+| 200 | 151/200 | $86.220658 | $112.493325 | $26.272667 |
 
 A separate 18-call Claude Code evaluation scored **191/200** exact answers for routed models and **200/200** for always advanced. See the [batched evaluation method and limitations](docs/quality.md).
 

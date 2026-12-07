@@ -2,7 +2,7 @@ import json
 from importlib.metadata import entry_points
 
 from tokenwise.catalog import Model, Tier
-from tokenwise.cli import build_claude_command, main
+from tokenwise.cli import build_claude_command, build_codex_command, main
 
 
 def test_claude_command_passes_model_alias_and_task():
@@ -14,11 +14,30 @@ def test_claude_command_passes_model_alias_and_task():
     ]
 
 
+def test_codex_command_passes_model_effort_and_task():
+    assert build_codex_command("gpt-6-luna", "low", "Fix the typo") == [
+        "codex",
+        "exec",
+        "--model",
+        "gpt-6-luna",
+        "-c",
+        'model_reasoning_effort="low"',
+        "Fix the typo",
+    ]
+
+
 def test_analyze_prints_recommendation_json(capsys):
     exit_code = main(["analyze", "Correct the grammar in this paragraph"])
 
     assert exit_code == 0
     assert json.loads(capsys.readouterr().out)["model_id"] == "claude-haiku"
+
+
+def test_analyze_can_recommend_a_codex_model(capsys):
+    exit_code = main(["analyze", "--tool", "codex", "Correct the grammar in this paragraph"])
+
+    assert exit_code == 0
+    assert json.loads(capsys.readouterr().out)["model_id"] == "gpt-6-luna"
 
 
 def test_run_claude_launches_claude_code_with_recommended_alias():
@@ -31,6 +50,46 @@ def test_run_claude_launches_claude_code_with_recommended_alias():
 
     assert exit_code == 0
     assert launched == [build_claude_command("haiku", "Correct the grammar in this paragraph")]
+
+
+def test_run_codex_launches_recommended_model_and_effort():
+    launched = []
+    catalog = [
+        Model(
+            id="gpt-6-luna",
+            provider="openai",
+            tier=Tier.LIGHTWEIGHT,
+            input_per_mtok=1.0,
+            output_per_mtok=1.0,
+            context_window=1_000_000,
+            effort_levels=["low", "medium", "high"],
+            cli_models={"codex": "gpt-6-luna"},
+        )
+    ]
+
+    exit_code = main(
+        ["run", "codex", "Correct the grammar in this paragraph"],
+        runner=lambda command: launched.append(command) or 0,
+        catalog=catalog,
+    )
+
+    assert exit_code == 0
+    assert launched == [
+        build_codex_command("gpt-6-luna", "low", "Correct the grammar in this paragraph")
+    ]
+
+
+def test_run_codex_reports_when_no_model_meets_the_task_tier(capsys):
+    launched = []
+
+    exit_code = main(
+        ["run", "codex", "Design the architecture for this whole codebase"],
+        runner=lambda command: launched.append(command) or 0,
+    )
+
+    assert exit_code == 2
+    assert launched == []
+    assert "No model in the catalog meets the advanced tier" in capsys.readouterr().err
 
 
 def _model(id: str, tier: Tier, price: float, cli_models: dict[str, str]) -> Model:
