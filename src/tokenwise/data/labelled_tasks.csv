@@ -91,3 +91,219 @@ Help me plan my week,general
 Explain how compound interest works,general
 Draft a polite leave request,general
 Suggest names for a coffee shop,general
+Please correct the grammar in this meeting summary,grammar
+Proofread the introduction to my research paper,grammar
+Fix the verb tense in this project update,grammar
+Check this product description for spelling errors,grammar
+Make the wording in this invitation more natural,grammar
+Edit this paragraph for punctuation and grammar,grammar
+Review the sentence for subject verb agreement,grammar
+Correct the language in this support response,grammar
+Polish the English in this announcement,grammar
+Fix the grammar in the release message,grammar
+Check whether this email reads naturally,grammar
+Correct the spelling in these presentation notes,grammar
+Improve this paragraph without changing its meaning,grammar
+Proofread the welcome message for the website,grammar
+Fix the punctuation in this customer testimonial,grammar
+Make this sentence grammatically correct,grammar
+Edit the wording in my application letter,grammar
+Correct the grammar in this event description,grammar
+Check this memo for awkward phrasing,grammar
+Fix the spelling and tense in this report,grammar
+Polish this message before I send it to the client,grammar
+Review the grammar in this short biography,grammar
+Correct the English in the survey introduction,grammar
+Make the instructions clearer and grammatically correct,grammar
+Rename the local variable itemCount to totalItems,rename
+Change the Python function name get_user to fetch_user,rename
+Rename the PaymentsController class to BillingController,rename
+Replace the database field fname with first_name,rename
+Rename the constant TIMEOUT to REQUEST_TIMEOUT,rename
+Change the test file name to match UserRepository,rename
+Use a clearer name for the boolean is_done flag,rename
+Rename the Java package from old.auth to account.auth,rename
+Change the column user_ref to account_id,rename
+Rename the method parse to parse_invoice,rename
+Replace every occurrence of tempValue with normalizedValue,rename
+Rename the React component Panel to SettingsPanel,rename
+Change the enum member WAIT to PENDING,rename
+Use descriptive names for x and y in this function,rename
+Rename the migration file for the customer table,rename
+Change the variable raw to raw_response,rename
+Rename the service Mailer to NotificationMailer,rename
+Replace the route name profile with account_overview,rename
+Rename the C sharp class Db to DatabaseClient,rename
+Change the field created to created_on in the schema,rename
+Rename the method to reflect that it returns active orders,rename
+Replace the abbreviation ctx with request_context,rename
+Rename the command line option verbose to debug_output,rename
+Update the test description after renaming the handler,rename
+Write API reference pages for the payment endpoints,documentation
+Add docstrings to the date parsing utilities,documentation
+Explain the authentication flow for new contributors,documentation
+Create setup instructions for the development environment,documentation
+Document the configuration options in settings.py,documentation
+Write a troubleshooting guide for failed email delivery,documentation
+Describe the public methods on the invoice service,documentation
+Add examples to the SDK usage guide,documentation
+Create a glossary for the warehouse domain terms,documentation
+Explain how to run the background worker locally,documentation
+Write a changelog entry for the export feature,documentation
+Document the environment variables used by the API,documentation
+Add comments explaining this complex regular expression,documentation
+Prepare a deployment guide for the staging server,documentation
+Write a tutorial for creating a workspace,documentation
+Describe the response fields returned by the search endpoint,documentation
+Create an operations manual for restoring a backup,documentation
+Add module level documentation to the reporting package,documentation
+Explain the permissions required by each user role,documentation
+Write a migration guide for upgrading the client library,documentation
+Document the retry behavior of the webhook worker,documentation
+Add usage examples for the command line interface,documentation
+Describe the lifecycle of an uploaded attachment,documentation
+Create an FAQ for the account recovery process,documentation
+Add an endpoint to list invoices for an account,crud_api
+Implement create and delete operations for saved searches,crud_api
+Allow clients to update a project title through PATCH,crud_api
+Build CRUD routes for managing team memberships,crud_api
+Add pagination to the orders collection endpoint,crud_api
+Return a single customer record from GET by identifier,crud_api
+Implement an endpoint to remove an expired session,crud_api
+Add a route for creating warehouse locations,crud_api
+Support partial updates to notification preferences,crud_api
+Create an API resource for listing payment methods,crud_api
+Add filtering by status to the ticket list endpoint,crud_api
+Implement deletion of a draft invoice by id,crud_api
+Add a POST route that creates a support case,crud_api
+Expose an endpoint to retrieve a subscription,crud_api
+Implement update and list operations for API tokens,crud_api
+Add cursor pagination to the comments endpoint,crud_api
+Create routes for managing product categories,crud_api
+Allow a user to archive one of their projects,crud_api
+Add an API endpoint to fetch a report by slug,crud_api
+Implement CRUD operations for delivery addresses,crud_api
+Return the latest audit events for a workspace,crud_api
+Add a route to update the quantity on a cart line,crud_api
+Create an endpoint to list active sessions for a user,crud_api
+Implement a resource for managing saved payment cards,crud_api
+Fix the modal that extends beyond the right edge of the screen,ui_bug
+The submit button is hidden below the mobile keyboard,ui_bug
+Correct the spacing between cards on the dashboard,ui_bug
+Fix the header that jumps when the page scrolls,ui_bug
+The dropdown menu closes before I can select an item,ui_bug
+Repair the grid layout at tablet widths,ui_bug
+Fix the tooltip that appears behind the navigation bar,ui_bug
+The form error text overlaps the password field,ui_bug
+Correct the focus ring on the secondary button,ui_bug
+Fix the sidebar that covers the page title,ui_bug
+The footer has too much padding on small screens,ui_bug
+Repair the image crop in the profile card,ui_bug
+Fix the tab underline that is offset from its label,ui_bug
+The loading spinner is not centered in the panel,ui_bug
+Correct the line height in the compact table rows,ui_bug
+Fix the menu alignment when the window is resized,ui_bug
+The sticky toolbar hides the first heading,ui_bug
+Repair the empty state illustration on the search page,ui_bug
+Fix the button width changing when its label updates,ui_bug
+The toast notification is clipped by the viewport,ui_bug
+Correct the flex alignment in the pricing cards,ui_bug
+Fix the date picker appearing outside its container,ui_bug
+The mobile navigation cannot be closed with the close icon,ui_bug
+Repair the overlapping badges in the activity feed,ui_bug
+Debug why the worker retries the same job indefinitely,complex_debug
+Find the cause of intermittent timeouts in the image service,complex_debug
+Investigate a memory leak that appears after each import,complex_debug
+Debug the deadlock between the checkout and inventory workers,complex_debug
+Trace why two requests occasionally create duplicate accounts,complex_debug
+Find the regression that makes search return stale results,complex_debug
+Debug the crash that occurs only when a report has no rows,complex_debug
+Investigate why the cache misses after a successful write,complex_debug
+Find the source of the rising CPU usage in the scheduler,complex_debug
+Debug a race condition when users update the same document,complex_debug
+Trace the null reference raised during bulk invoice creation,complex_debug
+Investigate why the queue stops consuming after a deploy,complex_debug
+Debug the inconsistent totals produced by parallel workers,complex_debug
+Find why the file upload fails for large archive files,complex_debug
+Investigate a slow query that appears only under production load,complex_debug
+Debug why the service loses its database connection overnight,complex_debug
+Trace the error that occurs after a session token expires,complex_debug
+Find the cause of duplicate webhook delivery on retries,complex_debug
+Debug a deadlock during concurrent role updates,complex_debug
+Investigate why the nightly export skips some customer records,complex_debug
+Find the regression causing blank results for accented names,complex_debug
+Debug the event handler that processes a message more than once,complex_debug
+Trace the intermittent failure in the password reset flow,complex_debug
+Investigate why memory use grows while processing log batches,complex_debug
+Trace all callers of the legacy billing adapter across the repository,repo_analysis
+List every configuration file that controls database connections,repo_analysis
+Map how a user request moves from the router to the storage layer,repo_analysis
+Find modules that import the deprecated analytics client,repo_analysis
+Summarize the package boundaries and their main responsibilities,repo_analysis
+Identify all scheduled jobs and the queues they use,repo_analysis
+Show which test suites cover the inventory service,repo_analysis
+Find code paths that write directly to the customer table,repo_analysis
+Map dependencies from the command line entry point,repo_analysis
+List external services called by the account module,repo_analysis
+Trace the flow of uploaded files through the application,repo_analysis
+Identify all places that construct a payment event,repo_analysis
+Summarize how authentication middleware is applied to routes,repo_analysis
+Find packages with circular imports in the backend,repo_analysis
+List database migrations related to notification preferences,repo_analysis
+Trace how feature flags reach the web interface,repo_analysis
+Find every component that reads the active workspace setting,repo_analysis
+Map the modules involved in generating monthly statements,repo_analysis
+List all error handlers registered by the API application,repo_analysis
+Identify the entry points used by background processing,repo_analysis
+Show how the search index is updated after a product change,repo_analysis
+Find references to the old tax calculation module,repo_analysis
+Summarize the dependencies of the reporting package,repo_analysis
+Trace where request identifiers are created and logged,repo_analysis
+Design an architecture for processing payments with idempotency,architecture
+Plan a resilient event pipeline for user activity data,architecture
+Choose a partition strategy for a growing analytics database,architecture
+Design a service boundary for billing and invoicing,architecture
+Propose a disaster recovery plan across two cloud regions,architecture
+Architect a secure file sharing service for enterprise teams,architecture
+Design a message delivery platform with ordering guarantees,architecture
+Plan a gradual migration from a monolith to domain services,architecture
+Choose a consistency model for collaborative editing,architecture
+Design tenant isolation for a multi customer SaaS platform,architecture
+Propose a scalable architecture for real time sports scores,architecture
+Plan a zero downtime migration of the user identity store,architecture
+Design a failover strategy for a global checkout service,architecture
+Architect a data ingestion system for millions of sensor events,architecture
+Choose a storage approach for immutable compliance records,architecture
+Design a workflow engine that supports long running approvals,architecture
+Propose an architecture for serving personalized recommendations,architecture
+Plan capacity and sharding for a rapidly growing message store,architecture
+Design an offline first sync strategy for field devices,architecture
+Architect a high availability service discovery system,architecture
+Choose a deployment topology for latency sensitive workloads,architecture
+Design boundaries for a shared identity and access platform,architecture
+Propose a scalable backup system with point in time recovery,architecture
+Plan an architecture for routing traffic between active regions,architecture
+What are three healthy lunches I can make with lentils,general
+Explain why the moon changes shape during the month,general
+Suggest a simple activity for a rainy afternoon,general
+How can I prepare for a long train journey,general
+Give me a beginner friendly explanation of compound interest,general
+What should I include in a weekend packing list,general
+Recommend a few books about the history of astronomy,general
+Write a cheerful birthday message for my cousin,general
+How do I make a strong cup of green tea,general
+Suggest questions for a neighborhood book club,general
+What is the difference between a comet and an asteroid,general
+Give me a five minute breathing exercise,general
+Help me choose a theme for a small garden,general
+Explain how rainbows form in simple language,general
+Suggest a low cost idea for a family game night,general
+What are some ways to stay focused while studying,general
+Draft a friendly thank you note after dinner,general
+Give me ideas for a relaxing Sunday morning,general
+How does a solar panel generate electricity,general
+Suggest a playlist theme for a road trip,general
+What can I cook with rice chickpeas and spinach,general
+Help me compare renting and buying a bicycle,general
+Write a short caption for a photo of the mountains,general
+Suggest a thoughtful gift for a new neighbor,general
