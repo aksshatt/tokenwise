@@ -95,7 +95,13 @@ def context(request: ContextRequest) -> ContextSuggestion:
 
 @app.post("/v1/analyze")
 def analyze(request: AnalyzeRequest) -> Recommendation:
-    return recommend(request.task, _available_catalog(), classifier=default_hybrid().classify)
+    classification, confidence = default_hybrid().classify_with_confidence(request.task)
+    return recommend(
+        request.task,
+        _available_catalog(),
+        classifier=lambda task: classification,
+        confidence=confidence,
+    )
 
 
 class CompleteRequest(AnalyzeRequest):
@@ -140,6 +146,7 @@ def complete(
             usage_log=usage_log,
             cache=request.state.completion_cache,
             provider_name=None,
+            classifier=default_hybrid().classify_with_confidence,
         )
         return gateway.complete(payload.task, payload.user)
 

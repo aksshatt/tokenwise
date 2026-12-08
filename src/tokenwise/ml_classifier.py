@@ -68,10 +68,13 @@ class HybridClassifier:
         self._threshold = threshold
 
     def classify(self, text: str) -> Classification:
+        return self.classify_with_confidence(text)[0]
+
+    def classify_with_confidence(self, text: str) -> tuple[Classification, float]:
         category, confidence = self._model.predict(text)
         if confidence >= self._threshold:
-            return profile(category)
-        return classify(text)
+            return profile(category), confidence
+        return classify(text), confidence
 
 
 @cache
