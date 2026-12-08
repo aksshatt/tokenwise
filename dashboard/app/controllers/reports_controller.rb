@@ -111,6 +111,42 @@ class ReportsController < ActionController::Base
     db&.close
   end
 
+  def monthly_export
+    path = ENV.fetch("TOKENWISE_USAGE_DB") { Rails.root.join("../tokenwise-usage.db").to_s }
+    rows = []
+    if File.file?(path)
+      db = SQLite3::Database.new(path, readonly: true)
+      db.busy_timeout = 3000
+      if db.table_info("usage").any? && !db.table_info("usage_time").empty?
+        db.transaction do
+          period_join = "JOIN usage_time ON usage_time.usage_id = usage.id"
+          period = "recorded_at >= date('now', 'start of month') AND recorded_at < date('now', 'start of month', '+1 month')"
+          %w[user model_id category].each do |column|
+            label = {"user" => "User", "model_id" => "Model", "category" => "Category"}.fetch(column)
+            db.execute("SELECT #{column}, SUM(cost_usd) FROM usage #{period_join} WHERE #{period} GROUP BY #{column} ORDER BY 2 DESC").each do |name, spend|
+              rows << [label, name, spend]
+            end
+          end
+          provider_by_model = catalog_provider_map
+          provider_spend = Hash.new(0)
+          db.execute("SELECT model_id, SUM(cost_usd) FROM usage #{period_join} WHERE #{period} GROUP BY model_id").each do |model, spend|
+            provider_spend[provider_by_model.fetch(model, "unknown")] += spend
+          end
+          provider_spend.sort_by { |_, spend| -spend }.each do |name, spend|
+            rows << ["Provider", name, spend]
+          end
+        end
+      end
+    end
+    csv = CSV.generate do |output|
+      output << ["Dimension", "Name", "Spend USD"]
+      rows.each { |dimension, name, spend| output << [dimension, safe_csv_name(name), spend] }
+    end
+    send_data csv, filename: "tokenwise-usage-monthly-#{Time.now.utc.strftime('%Y-%m')}.csv", type: "text/csv; charset=utf-8"
+  ensure
+    db&.close
+  end
+
   def turbo
     send_file File.join(Gem.loaded_specs.fetch("turbo-rails").full_gem_path,
                         "app/assets/javascripts/turbo.min.js"), type: "text/javascript", disposition: "inline"
