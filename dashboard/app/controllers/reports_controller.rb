@@ -3,7 +3,8 @@ require "csv"
 class ReportsController < ActionController::Base
   def show
     path = ENV.fetch("TOKENWISE_USAGE_DB") { Rails.root.join("../tokenwise-usage.db").to_s }
-    @users = @models = @teams = {}
+    @users = @models = @teams = @categories = {}
+    @providers = Hash.new(0)
     @budget_rows = []
     @feedback_rows = []
     @daily_spend = []
@@ -16,6 +17,13 @@ class ReportsController < ActionController::Base
       @users = db.execute("SELECT user, SUM(cost_usd) FROM usage GROUP BY user ORDER BY 2 DESC").to_h
       @models = db.execute("SELECT model_id, SUM(cost_usd) FROM usage GROUP BY model_id ORDER BY 2 DESC").to_h
       models = YAML.safe_load_file(Rails.root.join("../src/tokenwise/catalog.yaml")).fetch("models")
+      provider_by_model = models.to_h { |model| [model.fetch("id"), model.fetch("provider", "unknown")] }
+      @categories = db.execute(
+        "SELECT category, SUM(cost_usd) FROM usage GROUP BY category ORDER BY 2 DESC"
+      ).to_h
+      db.execute("SELECT model_id, SUM(cost_usd) FROM usage GROUP BY model_id").each do |model, spend|
+        @providers[provider_by_model.fetch(model, "unknown")] += spend
+      end
       advanced_ids = models.select { |m| m["tier"] == "advanced" }.pluck("id")
       @simple_advanced = db.execute(<<~SQL).sum { |model, count| advanced_ids.include?(model) ? count : 0 }
         SELECT model_id, COUNT(*) FROM usage WHERE cache_hit = 0
@@ -80,6 +88,17 @@ class ReportsController < ActionController::Base
           db.execute("SELECT model_id, SUM(cost_usd) FROM usage GROUP BY model_id ORDER BY 2 DESC").each do |name, spend|
             rows << ["Model", name, spend]
           end
+          db.execute("SELECT category, SUM(cost_usd) FROM usage GROUP BY category ORDER BY 2 DESC").each do |name, spend|
+            rows << ["Category", name, spend]
+          end
+          provider_by_model = catalog_provider_map
+          provider_spend = Hash.new(0)
+          db.execute("SELECT model_id, SUM(cost_usd) FROM usage GROUP BY model_id").each do |model, spend|
+            provider_spend[provider_by_model.fetch(model, "unknown")] += spend
+          end
+          provider_spend.sort_by { |_, spend| -spend }.each do |name, spend|
+            rows << ["Provider", name, spend]
+          end
         end
       end
     end
@@ -103,5 +122,11 @@ class ReportsController < ActionController::Base
     users.each_with_object(Hash.new(0)) do |(user, cost), sums|
       sums[membership.fetch(user, "Unassigned")] += cost
     end
+  end
+
+  def catalog_provider_map
+    YAML.safe_load_file(Rails.root.join("../src/tokenwise/catalog.yaml"))
+      .fetch("models")
+      .to_h { |model| [model.fetch("id"), model.fetch("provider", "unknown")] }
   end
 end

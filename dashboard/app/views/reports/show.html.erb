@@ -16,7 +16,7 @@ a{color:#075b47}small{color:#435a52}turbo-frame{display:block}
 <article><h2>Estimated savings</h2><strong><%= number_to_currency(@savings, precision: 4) %></strong>
 <p><small>Compared with one advanced call per request. Requests without a baseline: <%= @unpriced %>.</small></p></article>
 </section><section class="grid">
-<% {"User" => @users, "Team" => @teams, "Final model" => @models}.each do |label, amounts| %>
+<% {"User" => @users, "Team" => @teams, "Final model" => @models, "Category" => @categories, "Provider" => @providers}.each do |label, amounts| %>
 <article><h2>Spend by <%= label.downcase %></h2>
 <% if amounts.empty? %><p>No recorded usage.</p><% else %>
 <table><thead><tr><th><%= label %></th><th>USD</th></tr></thead><tbody>
