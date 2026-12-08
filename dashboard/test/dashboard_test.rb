@@ -60,6 +60,20 @@ class DashboardTest < Minitest::Test
     assert_includes last_response.body, "anthropic"
   end
 
+  def test_csv_escapes_formula_like_user_names
+    SQLite3::Database.open(ENV.fetch("TOKENWISE_USAGE_DB")) do |db|
+      db.execute(
+        "INSERT INTO usage VALUES (2, ?, 'grammar', 'claude-haiku', 1, 1, 0.5, 0, 0)",
+        ["=1+1"]
+      )
+    end
+
+    get "/reports.csv"
+
+    assert last_response.ok?
+    assert_includes last_response.body, "User,'=1+1,0.5"
+  end
+
   def test_team_budget_alert_uses_only_costs_in_current_month
     ENV["TOKENWISE_TEAMS"] = '{"priya":"Platform"}'
     ENV["TOKENWISE_BUDGETS"] = '{"teams":{"Platform":1.50},"users":{"priya":2.50}}'
