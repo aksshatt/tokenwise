@@ -94,4 +94,19 @@ class DashboardTest < Minitest::Test
     assert_includes last_response.body, "50% helpful"
     assert_includes last_response.body, "50% retried"
   end
+
+  def test_shows_daily_spend_for_the_last_30_days
+    SQLite3::Database.open(ENV.fetch("TOKENWISE_USAGE_DB")) do |db|
+      db.execute_batch(<<~SQL)
+        CREATE TABLE usage_time (usage_id INTEGER PRIMARY KEY, recorded_at TEXT);
+        INSERT INTO usage_time VALUES (1, CURRENT_TIMESTAMP);
+      SQL
+    end
+
+    get "/"
+
+    assert last_response.ok?
+    assert_includes last_response.body, "Daily spend · last 30 days"
+    assert_includes last_response.body, "$1.2500"
+  end
 end
