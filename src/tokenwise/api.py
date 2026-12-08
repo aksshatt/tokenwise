@@ -17,6 +17,7 @@ from tokenwise.prompt_optimizer import PromptOptimization, optimize_prompt
 from tokenwise.provider_router import ProviderRouter
 from tokenwise.recommender import Recommendation, recommend
 from tokenwise.usage import UsageLog
+from tokenwise.validators import validate_output
 
 
 @asynccontextmanager
@@ -117,6 +118,7 @@ def complete(
         gateway = Gateway(
             provider,
             _available_catalog(),
+            validator=validate_output,
             usage_log=usage_log,
             cache=request.state.completion_cache,
             provider_name=None,
