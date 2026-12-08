@@ -1,4 +1,6 @@
+import ast
 import re
+from pathlib import PurePosixPath
 
 from pydantic import BaseModel
 
@@ -32,10 +34,58 @@ def _score(task_terms: set[str], file: ContextFile) -> int:
     return len(task_terms & (_terms(file.path) | _terms(file.content)))
 
 
-def rank_files(task: str, files: list[ContextFile]) -> list[ContextFile]:
-    """Order files by overlap with task terms in their paths and contents."""
+def _module_name(path: str) -> str:
+    parts = list(PurePosixPath(path).with_suffix("").parts)
+    if parts and parts[0] == "src":
+        parts.pop(0)
+    if parts and parts[-1] == "__init__":
+        parts.pop()
+    return ".".join(parts)
+
+
+def _imports(file: ContextFile) -> set[str]:
+    try:
+        tree = ast.parse(file.content)
+    except SyntaxError:
+        return set()
+
+    imports = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imports.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            module_parts = (node.module or "").split(".") if node.module else []
+            if node.level:
+                package = _module_name(file.path).split(".")[:-1]
+                module_parts = package[: max(0, len(package) - node.level + 1)] + module_parts
+            module = ".".join(part for part in module_parts if part)
+            if module:
+                imports.add(module)
+            for alias in node.names:
+                imported = ".".join(part for part in (module, alias.name) if part)
+                if imported:
+                    imports.add(imported)
+    return imports
+
+
+def _relevance_scores(task: str, files: list[ContextFile]) -> dict[str, int]:
     task_terms = _terms(task)
-    return sorted(files, key=lambda file: (-_score(task_terms, file), file.path.casefold()))
+    scores = {file.path: _score(task_terms, file) for file in files}
+    module_paths = {_module_name(file.path): file.path for file in files}
+    for source in files:
+        if scores[source.path] == 0:
+            continue
+        for imported in _imports(source):
+            target_path = module_paths.get(imported)
+            if target_path is not None and scores[target_path] == 0:
+                scores[target_path] = 1
+    return scores
+
+
+def rank_files(task: str, files: list[ContextFile]) -> list[ContextFile]:
+    """Order files by task-term overlap and direct Python imports."""
+    scores = _relevance_scores(task, files)
+    return sorted(files, key=lambda file: (-scores[file.path], file.path.casefold()))
 
 
 def select_files(task: str, files: list[ContextFile], token_budget: int) -> ContextSuggestion:
@@ -46,9 +96,10 @@ def select_files(task: str, files: list[ContextFile], token_budget: int) -> Cont
     selected = []
     omitted = []
     estimated_tokens = 0
-    task_terms = _terms(task)
-    for file in rank_files(task, files):
-        if _score(task_terms, file) == 0:
+    scores = _relevance_scores(task, files)
+    ranked = sorted(files, key=lambda file: (-scores[file.path], file.path.casefold()))
+    for file in ranked:
+        if scores[file.path] == 0:
             omitted.append(file.path)
             continue
         file_tokens = estimate_input_tokens(f"{file.path}\n{file.content}")
