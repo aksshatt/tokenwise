@@ -12,6 +12,7 @@ from tokenwise.anthropic_provider import AnthropicProvider
 from tokenwise.catalog import Model, default_catalog
 from tokenwise.context_optimizer import ContextFile, ContextSuggestion, select_files
 from tokenwise.gateway import Gateway, GatewayResult, Provider
+from tokenwise.history_optimizer import HistoryReview, review_history
 from tokenwise.ml_classifier import default_hybrid
 from tokenwise.openai_provider import OpenAIProvider
 from tokenwise.prompt_optimizer import PromptOptimization, optimize_prompt
@@ -78,6 +79,11 @@ class ContextRequest(BaseModel):
     token_budget: int = Field(default=4_000, ge=0)
 
 
+class HistoryRequest(BaseModel):
+    history: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    token_budget: int = Field(default=8_000, ge=1)
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -91,6 +97,11 @@ def optimize(request: OptimizeRequest) -> PromptOptimization:
 @app.post("/v1/context")
 def context(request: ContextRequest) -> ContextSuggestion:
     return select_files(request.task, request.files, request.token_budget)
+
+
+@app.post("/v1/history/review")
+def history_review(request: HistoryRequest) -> HistoryReview:
+    return review_history(request.history, request.token_budget)
 
 
 @app.post("/v1/analyze")

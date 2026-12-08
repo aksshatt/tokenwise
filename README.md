@@ -159,6 +159,19 @@ the budget and omits files with no keyword match or import link. Token counts us
 chars-per-token estimate. It does not use embeddings or transitive import-graph traversal, and the
 caller supplies the file contents.
 
+## Chat history and paste review
+
+`POST /v1/history/review` estimates a supplied chat history or paste at roughly four characters per
+token, identifies JSON and log-like content, and flags text over an 8,000-token budget. You can
+override `token_budget`. The endpoint returns trim guidance only; it does not summarize or retain the
+submitted text.
+
+```bash
+curl -s -X POST localhost:8000/v1/history/review \
+  -H 'content-type: application/json' \
+  -d '{"history":"ERROR request failed\n...","token_budget":8000}'
+```
+
 ## Grammar evaluation
 
 Compare two saved runs on 50 grammar cases with `uv run tokenwise score-grammar lightweight.json standard.json`. See the [answer collection and scoring guide](docs/grammar-evaluation.md).
