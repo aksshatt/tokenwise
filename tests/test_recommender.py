@@ -33,6 +33,23 @@ def test_recommends_cheapest_model_that_meets_the_task_tier():
     assert recommend("Fix a simple UI bug on the login button", catalog).model_id == "mid"
 
 
+def test_recommendation_includes_three_next_cheapest_capable_models():
+    catalog = [_model(f"model-{price}", Tier.STANDARD, price, price) for price in range(5, 0, -1)]
+
+    result = recommend("Generate documentation", catalog)
+
+    assert result.model_id == "model-1"
+    assert [alternative.model_id for alternative in result.alternatives] == [
+        "model-2",
+        "model-3",
+        "model-4",
+    ]
+    assert all(
+        alternative.estimated_cost_usd > result.estimated_cost_usd
+        for alternative in result.alternatives
+    )
+
+
 def test_ranks_candidates_by_cost_at_their_supported_effort():
     expensive_minimum = _model("high-effort", Tier.STANDARD, 1, 1).model_copy(
         update={"effort_levels": ["high"]}
