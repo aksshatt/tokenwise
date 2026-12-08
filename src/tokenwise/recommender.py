@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from tokenwise.catalog import Model, Tier, capable_models
 from tokenwise.classifier import Classification, Effort, classify
@@ -18,6 +18,13 @@ class NoCapableModelError(Exception):
         super().__init__(f"No model in the catalog meets the {tier} tier")
 
 
+class ModelAlternative(BaseModel):
+    model_id: str
+    tier: Tier
+    effort: Effort
+    estimated_cost_usd: float
+
+
 class Recommendation(BaseModel):
     category: str
     tier: Tier
@@ -25,6 +32,7 @@ class Recommendation(BaseModel):
     model_id: str
     estimate: Estimate
     estimated_cost_usd: float
+    alternatives: list[ModelAlternative] = Field(default_factory=list)
 
 
 _EFFORT_ORDER = list(Effort)
@@ -66,4 +74,18 @@ def recommend(
             estimated_cost_usd=estimate_cost(model, adjusted),
         )
 
-    return min(map(plan, candidates), key=lambda candidate: candidate.estimated_cost_usd)
+    plans = sorted(map(plan, candidates), key=lambda candidate: candidate.estimated_cost_usd)
+    best, *remaining = plans
+    return best.model_copy(
+        update={
+            "alternatives": [
+                ModelAlternative(
+                    model_id=alternative.model_id,
+                    tier=alternative.tier,
+                    effort=alternative.effort,
+                    estimated_cost_usd=alternative.estimated_cost_usd,
+                )
+                for alternative in remaining[:3]
+            ]
+        }
+    )
