@@ -70,6 +70,29 @@ def test_complete_returns_service_unavailable_without_provider_key(monkeypatch, 
     assert response.json() == {"detail": "Set ANTHROPIC_API_KEY or OPENAI_API_KEY"}
 
 
+def test_complete_escalates_when_json_output_is_invalid(completion_client, monkeypatch):
+    class SequenceProvider:
+        def __init__(self):
+            self.replies = iter(["{invalid}", '{"ok": true}'])
+            self.calls = []
+
+        def complete(self, model_id, prompt, effort=None):
+            self.calls.append(model_id)
+            return Completion(text=next(self.replies), input_tokens=9, output_tokens=3)
+
+    provider = SequenceProvider()
+    monkeypatch.setitem(api.app.dependency_overrides, api.get_provider, lambda: provider)
+
+    response = completion_client[0].post(
+        "/v1/complete", json={"task": "Return valid JSON", "user": "priya"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["text"] == '{"ok": true}'
+    assert response.json()["attempts"] == ["claude-sonnet", "claude-opus"]
+    assert provider.calls == ["claude-sonnet", "claude-opus"]
+
+
 def test_complete_records_usage_in_configured_database(completion_client, tmp_path):
     client, _ = completion_client
     response = client.post("/v1/complete", json={"task": "Correct the grammar", "user": "priya"})
