@@ -46,6 +46,18 @@ class DashboardTest < Minitest::Test
     assert_includes last_response.body, "Dimension,Name,Spend USD"
     assert_includes last_response.body, "User,priya,1.25"
     assert_includes last_response.body, "Model,claude-opus,1.25"
+    assert_includes last_response.body, "Category,grammar,1.25"
+    assert_includes last_response.body, "Provider,anthropic,1.25"
+  end
+
+  def test_shows_spend_by_category_and_provider
+    get "/"
+
+    assert last_response.ok?
+    assert_includes last_response.body, "Spend by category"
+    assert_includes last_response.body, "grammar"
+    assert_includes last_response.body, "Spend by provider"
+    assert_includes last_response.body, "anthropic"
   end
 
   def test_team_budget_alert_uses_only_costs_in_current_month
