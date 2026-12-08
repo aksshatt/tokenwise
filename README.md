@@ -74,6 +74,9 @@ curl -s -X POST localhost:8000/v1/analyze \
 }
 ```
 
+The response also includes up to three other capable models, ranked by estimated cost. These are
+cost alternatives only; the catalog does not yet contain measured per-model quality scores.
+
 ## Gateway completions
 
 Set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or both in the API server environment to enable the
