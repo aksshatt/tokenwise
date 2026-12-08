@@ -17,6 +17,7 @@ flowchart LR
     G --> PR[Provider router]
     PR --> A[Anthropic Messages]
     PR --> O[OpenAI Responses]
+    X[Context suggestion API] --> XR[Keyword ranking and token budget]
     G --> L[(SQLite usage log)]
     L --> U[Usage and savings API]
     L --> D[Rails and Hotwire dashboard]
@@ -129,6 +130,22 @@ counts use the project’s chars-per-token estimate.
 
 The same preview is available at `POST /v1/optimize` with `{"prompt": "..."}`. Blank prompts
 return `422`; the endpoint makes no model or provider call.
+
+## Context suggestions
+
+`POST /v1/context` ranks supplied files against a task and suggests whole files that fit a token
+budget. Send each file's path and content; the default budget is 4,000 tokens.
+
+```bash
+curl -s -X POST localhost:8000/v1/context \
+  -H 'content-type: application/json' \
+  -d '{"task":"Fix grammar validation in the API","files":[{"path":"src/tokenwise/api.py","content":"..."},{"path":"README.md","content":"..."}],"token_budget":4000}'
+```
+
+The offline heuristic ranks exact task-term overlap in file paths and contents, then selects files
+without exceeding the budget. Files with no matching terms are omitted. Token counts use the
+project's chars-per-token estimate. This is a keyword baseline; it does not use embeddings, import
+graphs, or semantic relevance, and the caller supplies the file contents.
 
 ## Grammar evaluation
 
