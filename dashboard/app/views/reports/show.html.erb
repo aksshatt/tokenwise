@@ -23,6 +23,12 @@ a{color:#075b47}small{color:#435a52}turbo-frame{display:block}
 <% amounts.each do |name, amount| %><tr><td><%= name %></td><td><%= number_to_currency(amount, precision: 4) %></td></tr><% end %>
 </tbody></table><% end %></article><% end %></section>
 <section><h2>Routing review</h2><p>Simple tasks completed on an advanced model: <%= @simple_advanced %></p></section>
+<section><h2>Answer feedback</h2>
+<% if @feedback_rows.empty? %><p>No feedback recorded.</p><% else %>
+<article><table><thead><tr><th>Model · category</th><th>Helpful</th><th>Retried</th><th>Responses</th></tr></thead><tbody>
+<% @feedback_rows.each do |model, category, helpful, retried, total| %>
+<tr><td><%= model %> · <%= category %></td><td><%= helpful %>% helpful</td><td><%= retried %>% retried</td><td><%= total %></td></tr>
+<% end %></tbody></table></article><% end %></section>
 <section><h2>Monthly budgets</h2>
 <% if @budget_rows.empty? %><p>No budgets configured.</p><% else %>
 <article><table><thead><tr><th>Scope</th><th>Spend</th><th>Limit</th><th>Status</th></tr></thead><tbody>

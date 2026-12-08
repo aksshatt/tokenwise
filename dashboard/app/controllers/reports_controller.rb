@@ -5,6 +5,7 @@ class ReportsController < ActionController::Base
     path = ENV.fetch("TOKENWISE_USAGE_DB") { Rails.root.join("../tokenwise-usage.db").to_s }
     @users = @models = @teams = {}
     @budget_rows = []
+    @feedback_rows = []
     @savings = @unpriced = @simple_advanced = 0
     return unless File.file?(path)
     db = SQLite3::Database.new(path, readonly: true)
@@ -42,6 +43,14 @@ class ReportsController < ActionController::Base
         SQL
       else
         @unpriced = db.get_first_value("SELECT COUNT(*) FROM usage")
+      end
+      unless db.table_info("feedback").empty?
+        @feedback_rows = db.execute(<<~SQL).map do |model, category, helpful, retried, total|
+          SELECT model_id, category, AVG(helpful) * 100, AVG(retried) * 100, COUNT(*)
+          FROM feedback GROUP BY model_id, category ORDER BY model_id, category
+        SQL
+          [model, category, helpful.round, retried.round, total]
+        end
       end
     end
   ensure

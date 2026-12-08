@@ -205,6 +205,7 @@ export TOKENWISE_BUDGETS='{"teams":{"Platform":50},"users":{"priya":20}}'
 The page shows lifetime spend, estimated savings, simple tasks routed to an advanced model, and
 on-screen budget alerts at 50%, 80%, and 100% of monthly spend. Use **Download CSV** to export
 spend totals grouped by user and model. Budget alerts are advisory.
+The dashboard also summarizes submitted helpfulness and retry feedback by model and task category.
 Monthly totals use UTC timestamps recorded since this dashboard version. Run locally on loopback;
 the dashboard and reporting endpoints have no authentication layer.
 
