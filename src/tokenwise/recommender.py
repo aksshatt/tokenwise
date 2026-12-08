@@ -18,6 +18,11 @@ class NoCapableModelError(Exception):
         super().__init__(f"No model in the catalog meets the {tier} tier")
 
 
+class NoContextWindowModelError(Exception):
+    def __init__(self, input_tokens: int) -> None:
+        super().__init__(f"No capable model can fit the estimated input of {input_tokens} tokens")
+
+
 class ModelAlternative(BaseModel):
     model_id: str
     tier: Tier
@@ -56,9 +61,14 @@ def recommend(
         output_tokens=estimate_output_tokens(classification.tier),
         reasoning_tokens=estimate_reasoning_tokens(classification.effort),
     )
-    candidates = capable_models(catalog, classification.tier)
-    if not candidates:
+    tier_candidates = capable_models(catalog, classification.tier)
+    if not tier_candidates:
         raise NoCapableModelError(classification.tier)
+    candidates = [
+        model for model in tier_candidates if model.context_window >= estimate.input_tokens
+    ]
+    if not candidates:
+        raise NoContextWindowModelError(estimate.input_tokens)
 
     def plan(model: Model) -> Recommendation:
         effort = _supported_effort(classification.effort, model.effort_levels)

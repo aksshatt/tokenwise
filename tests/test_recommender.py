@@ -8,7 +8,7 @@ from tokenwise.estimator import (
     estimate_input_tokens,
     estimate_reasoning_tokens,
 )
-from tokenwise.recommender import NoCapableModelError, recommend
+from tokenwise.recommender import NoCapableModelError, NoContextWindowModelError, recommend
 
 
 def _model(id: str, tier: Tier, input_price: float, output_price: float) -> Model:
@@ -48,6 +48,28 @@ def test_recommendation_includes_three_next_cheapest_capable_models():
         alternative.estimated_cost_usd > result.estimated_cost_usd
         for alternative in result.alternatives
     )
+
+
+def test_recommendation_skips_models_that_cannot_fit_estimated_input():
+    too_small = _model("too-small", Tier.LIGHTWEIGHT, 0.1, 0.5).model_copy(
+        update={"context_window": 10}
+    )
+    fits = _model("fits", Tier.LIGHTWEIGHT, 10.0, 50.0).model_copy(update={"context_window": 1_000})
+    task = "Correct grammar " + "word " * 40
+
+    result = recommend(task, [too_small, fits])
+
+    assert result.model_id == "fits"
+    assert [alternative.model_id for alternative in result.alternatives] == []
+
+
+def test_recommendation_fails_when_no_capable_model_fits_input():
+    too_small = _model("too-small", Tier.LIGHTWEIGHT, 0.1, 0.5).model_copy(
+        update={"context_window": 10}
+    )
+
+    with pytest.raises(NoContextWindowModelError, match="estimated input"):
+        recommend("Correct grammar " + "word " * 40, [too_small])
 
 
 def test_ranks_candidates_by_cost_at_their_supported_effort():
