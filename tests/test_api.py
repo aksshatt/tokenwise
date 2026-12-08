@@ -64,3 +64,35 @@ def test_analyze_uses_ml_classifier_for_wording_the_rules_miss():
     )
 
     assert response.json()["category"] == "grammar"
+
+
+def test_context_endpoint_returns_ranked_files_within_token_budget():
+    response = TestClient(app).post(
+        "/v1/context",
+        json={
+            "task": "Fix grammar validation in the API",
+            "files": [
+                {"path": "README.md", "content": "How to install and run the service."},
+                {
+                    "path": "src/tokenwise/api.py",
+                    "content": "Validate API requests and report grammar errors.",
+                },
+            ],
+            "token_budget": 20,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [file["path"] for file in body["selected_files"]] == ["src/tokenwise/api.py"]
+    assert body["omitted_paths"] == ["README.md"]
+    assert body["estimated_tokens"] <= body["token_budget"] == 20
+
+
+def test_context_endpoint_rejects_negative_token_budget():
+    response = TestClient(app).post(
+        "/v1/context",
+        json={"task": "Fix grammar", "files": [], "token_budget": -1},
+    )
+
+    assert response.status_code == 422
