@@ -6,6 +6,7 @@ class ReportsController < ActionController::Base
     @users = @models = @teams = {}
     @budget_rows = []
     @feedback_rows = []
+    @daily_spend = []
     @savings = @unpriced = @simple_advanced = 0
     return unless File.file?(path)
     db = SQLite3::Database.new(path, readonly: true)
@@ -51,6 +52,14 @@ class ReportsController < ActionController::Base
         SQL
           [model, category, helpful.round, retried.round, total]
         end
+      end
+      unless db.table_info("usage_time").empty?
+        @daily_spend = db.execute(<<~SQL)
+          SELECT date(recorded_at), SUM(cost_usd)
+          FROM usage JOIN usage_time ON usage_time.usage_id = usage.id
+          WHERE recorded_at >= datetime('now', '-29 days')
+          GROUP BY date(recorded_at) ORDER BY date(recorded_at)
+        SQL
       end
     end
   ensure
