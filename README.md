@@ -74,8 +74,10 @@ curl -s -X POST localhost:8000/v1/analyze \
 }
 ```
 
-The response also includes up to three other capable models, ranked by estimated cost. These are
-cost alternatives only; the catalog does not yet contain measured per-model quality scores.
+The response also includes up to three other capable models, ranked by estimated cost. Candidates
+must meet the task tier and have a context window large enough for the estimated input; if no model
+fits, the API returns `422`. Alternatives are cost comparisons only; the catalog does not yet contain
+measured per-model quality scores.
 
 ## Gateway completions
 
