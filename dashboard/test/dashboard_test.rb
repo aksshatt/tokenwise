@@ -33,6 +33,7 @@ class DashboardTest < Minitest::Test
     get "/"
     assert last_response.ok?, last_response.body[0,500]
     assert_includes last_response.body, "Download CSV"
+    assert_includes last_response.body, "Download monthly CSV"
     %w[priya claude-opus $1.2500 $1.7500 turbo-frame].each do |value|
       assert_includes last_response.body, value
     end
@@ -72,6 +73,25 @@ class DashboardTest < Minitest::Test
 
     assert last_response.ok?
     assert_includes last_response.body, "User,'=1+1,0.5"
+  end
+
+  def test_monthly_csv_includes_only_dated_usage_from_the_current_utc_month
+    SQLite3::Database.open(ENV.fetch("TOKENWISE_USAGE_DB")) do |db|
+      db.execute_batch(<<~SQL)
+        CREATE TABLE usage_time (usage_id INTEGER PRIMARY KEY, recorded_at TEXT);
+        INSERT INTO usage_time VALUES (1, CURRENT_TIMESTAMP);
+        INSERT INTO usage VALUES (2, 'rohan', 'docs', 'claude-haiku', 10, 20, 10, 0, 0);
+        INSERT INTO usage_time VALUES (2, '2000-01-01 00:00:00');
+      SQL
+    end
+
+    get "/reports/monthly.csv"
+
+    assert last_response.ok?, last_response.body
+    assert_includes last_response.headers["content-type"], "text/csv"
+    assert_includes last_response.body, "User,priya,1.25"
+    refute_includes last_response.body, "rohan"
+    refute_includes last_response.body, "claude-haiku"
   end
 
   def test_team_budget_alert_uses_only_costs_in_current_month
