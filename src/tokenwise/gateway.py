@@ -44,7 +44,7 @@ class Gateway:
         validator: Validator = lambda task, text: True,
         max_escalations: int = 2,
         usage_log: UsageLog | None = None,
-        cache: dict[str, GatewayResult] | None = None,
+        cache: dict[tuple[str, str], GatewayResult] | None = None,
         provider_name: str | None = "anthropic",
         classifier: Classifier | None = None,
     ) -> None:
@@ -59,8 +59,9 @@ class Gateway:
         self._classifier = classifier
 
     def complete(self, task: str, user: str = "anonymous") -> GatewayResult:
-        if task in self._cache:
-            cached = self._cache[task].model_copy(update={"cache_hit": True})
+        cache_key = (user, task)
+        if cache_key in self._cache:
+            cached = self._cache[cache_key].model_copy(update={"cache_hit": True})
             self._record_cache_hit(user, task, cached)
             return cached
         if self._classifier is None:
@@ -94,7 +95,7 @@ class Gateway:
             (estimate_cost(m, _billed(completions[-1])) for m in advanced), default=None
         )
         if validated:
-            self._cache[task] = result
+            self._cache[cache_key] = result
         self._record(user, recommendation.category, attempts, completions, result._baseline_usd)
         return result
 
