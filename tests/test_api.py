@@ -1,7 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from tokenwise.api import app
+from tokenwise import api
+
+app = api.app
 
 
 @pytest.fixture(autouse=True)
@@ -56,6 +58,16 @@ def test_analyze_rejects_blank_task():
     response = TestClient(app).post("/v1/analyze", json={"task": "   "})
 
     assert response.status_code == 422
+
+
+def test_analyze_rejects_input_larger_than_every_model_context_window(monkeypatch):
+    model = api.default_catalog()[0].model_copy(update={"context_window": 1})
+    monkeypatch.setattr(api, "default_catalog", lambda: [model])
+
+    response = TestClient(app).post("/v1/analyze", json={"task": "Correct the grammar"})
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "No capable model can fit the estimated input of 5 tokens"}
 
 
 def test_analyze_uses_ml_classifier_for_wording_the_rules_miss():
