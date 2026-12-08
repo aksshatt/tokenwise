@@ -16,7 +16,12 @@ from tokenwise.ml_classifier import default_hybrid
 from tokenwise.openai_provider import OpenAIProvider
 from tokenwise.prompt_optimizer import PromptOptimization, optimize_prompt
 from tokenwise.provider_router import ProviderRouter
-from tokenwise.recommender import NoContextWindowModelError, Recommendation, recommend
+from tokenwise.recommender import (
+    NoCapableModelError,
+    NoContextWindowModelError,
+    Recommendation,
+    recommend,
+)
 from tokenwise.usage import UsageLog
 from tokenwise.validators import validate_output
 
@@ -33,6 +38,11 @@ app = FastAPI(title="TokenWise", lifespan=lifespan)
 async def context_window_error_handler(
     request: Request, error: NoContextWindowModelError
 ) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": str(error)})
+
+
+@app.exception_handler(NoCapableModelError)
+async def capability_error_handler(request: Request, error: NoCapableModelError) -> JSONResponse:
     return JSONResponse(status_code=422, content={"detail": str(error)})
 
 
