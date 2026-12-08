@@ -17,12 +17,31 @@ class Classification(BaseModel):
     category: str
     tier: Tier
     effort: Effort
+    complexity: int = 3
+
+
+_CATEGORY_COMPLEXITY = {
+    "grammar": 1,
+    "rename": 1,
+    "documentation": 2,
+    "crud_api": 3,
+    "ui_bug": 3,
+    "complex_debug": 4,
+    "repo_analysis": 5,
+    "architecture": 5,
+    "general": 3,
+}
 
 
 def _rule(
     category: str, tier: Tier, effort: Effort, *keywords: str
 ) -> tuple[tuple[str, ...], Classification]:
-    return keywords, Classification(category=category, tier=tier, effort=effort)
+    return keywords, Classification(
+        category=category,
+        tier=tier,
+        effort=effort,
+        complexity=_CATEGORY_COMPLEXITY[category],
+    )
 
 
 # First match wins. Known v1 limitation: a task matching several rules (e.g. "rename
