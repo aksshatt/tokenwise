@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 
 from tokenwise.anthropic_provider import AnthropicProvider
@@ -15,7 +16,7 @@ from tokenwise.ml_classifier import default_hybrid
 from tokenwise.openai_provider import OpenAIProvider
 from tokenwise.prompt_optimizer import PromptOptimization, optimize_prompt
 from tokenwise.provider_router import ProviderRouter
-from tokenwise.recommender import Recommendation, recommend
+from tokenwise.recommender import NoContextWindowModelError, Recommendation, recommend
 from tokenwise.usage import UsageLog
 from tokenwise.validators import validate_output
 
@@ -26,6 +27,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="TokenWise", lifespan=lifespan)
+
+
+@app.exception_handler(NoContextWindowModelError)
+async def context_window_error_handler(
+    request: Request, error: NoContextWindowModelError
+) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": str(error)})
 
 
 def _anthropic_catalog() -> list[Model]:
