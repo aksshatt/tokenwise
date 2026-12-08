@@ -72,18 +72,27 @@ def _relevance_scores(task: str, files: list[ContextFile]) -> dict[str, int]:
     task_terms = _terms(task)
     scores = {file.path: _score(task_terms, file) for file in files}
     module_paths = {_module_name(file.path): file.path for file in files}
-    for source in files:
-        if scores[source.path] == 0:
+    files_by_path = {file.path: file for file in files}
+    pending = [file.path for file in files if scores[file.path] > 0]
+    visited = set()
+    while pending:
+        source_path = pending.pop()
+        if source_path in visited:
             continue
+        visited.add(source_path)
+        source = files_by_path[source_path]
         for imported in _imports(source):
             target_path = module_paths.get(imported)
-            if target_path is not None and scores[target_path] == 0:
-                scores[target_path] = 1
+            if target_path is not None:
+                if scores[target_path] == 0:
+                    scores[target_path] = 1
+                if target_path not in visited:
+                    pending.append(target_path)
     return scores
 
 
 def rank_files(task: str, files: list[ContextFile]) -> list[ContextFile]:
-    """Order files by task-term overlap and direct Python imports."""
+    """Order files by task-term overlap and transitive Python imports."""
     scores = _relevance_scores(task, files)
     return sorted(files, key=lambda file: (-scores[file.path], file.path.casefold()))
 
