@@ -1,7 +1,10 @@
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
 
 from tokenwise import api
+from tokenwise.classifier import classify
 from tokenwise.gateway import Completion
 from tokenwise.usage import UsageLog
 
@@ -82,6 +85,11 @@ def test_complete_escalates_when_json_output_is_invalid(completion_client, monke
 
     provider = SequenceProvider()
     monkeypatch.setitem(api.app.dependency_overrides, api.get_provider, lambda: provider)
+    monkeypatch.setattr(
+        api,
+        "default_hybrid",
+        lambda: SimpleNamespace(classify_with_confidence=lambda task: (classify(task), 0.9)),
+    )
 
     response = completion_client[0].post(
         "/v1/complete", json={"task": "Return valid JSON", "user": "priya"}

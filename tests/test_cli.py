@@ -1,7 +1,9 @@
 import json
 from importlib.metadata import entry_points
+from types import SimpleNamespace
 
 from tokenwise.catalog import Model, Tier
+from tokenwise.classifier import profile
 from tokenwise.cli import build_claude_command, build_codex_command, main
 
 
@@ -31,6 +33,22 @@ def test_analyze_prints_recommendation_json(capsys):
 
     assert exit_code == 0
     assert json.loads(capsys.readouterr().out)["model_id"] == "claude-haiku"
+
+
+def test_cli_analyze_surfaces_confidence_and_raises_tier_when_low(monkeypatch, capsys):
+    monkeypatch.setattr(
+        "tokenwise.cli.default_hybrid",
+        lambda: SimpleNamespace(
+            classify_with_confidence=lambda task: (profile("documentation"), 0.6)
+        ),
+    )
+
+    assert main(["analyze", "Generate documentation"]) == 0
+
+    response = json.loads(capsys.readouterr().out)
+    assert response["confidence"] == 0.6
+    assert response["tier"] == "advanced"
+    assert response["model_id"] == "claude-opus"
 
 
 def test_analyze_can_recommend_a_codex_model(capsys):

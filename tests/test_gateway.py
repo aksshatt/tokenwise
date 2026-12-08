@@ -65,6 +65,20 @@ def test_gateway_passes_the_recommended_effort_to_the_provider():
     assert provider.efforts == ["low"]
 
 
+def test_gateway_raises_tier_when_classifier_confidence_is_low():
+    class ConfidenceClassifier:
+        def __call__(self, task):
+            from tokenwise.classifier import profile
+
+            return profile("documentation"), 0.6
+
+    result = Gateway(FakeProvider(), default_catalog(), classifier=ConfidenceClassifier()).complete(
+        "Generate documentation"
+    )
+
+    assert result.model_id == "claude-opus"
+
+
 def test_escalates_to_next_tier_when_validation_fails():
     provider = FakeProvider()
     gateway = Gateway(

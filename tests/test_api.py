@@ -79,7 +79,9 @@ def test_analyze_returns_client_error_when_catalog_has_no_model_for_task_tier(mo
     monkeypatch.setattr(
         api,
         "default_hybrid",
-        lambda: SimpleNamespace(classify=lambda task: profile("architecture")),
+        lambda: SimpleNamespace(
+            classify_with_confidence=lambda task: (profile("architecture"), 0.9)
+        ),
     )
 
     response = TestClient(app).post(
@@ -88,6 +90,24 @@ def test_analyze_returns_client_error_when_catalog_has_no_model_for_task_tier(mo
 
     assert response.status_code == 422
     assert response.json() == {"detail": "No model in the catalog meets the advanced tier"}
+
+
+def test_analyze_surfaces_confidence_and_bumps_tier_when_it_is_low(monkeypatch):
+    monkeypatch.setattr(
+        api,
+        "default_hybrid",
+        lambda: SimpleNamespace(
+            classify_with_confidence=lambda task: (profile("documentation"), 0.6)
+        ),
+    )
+
+    response = TestClient(app).post("/v1/analyze", json={"task": "Generate documentation"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["confidence"] == 0.6
+    assert body["tier"] == "advanced"
+    assert body["model_id"] == "claude-opus"
 
 
 def test_analyze_uses_ml_classifier_for_wording_the_rules_miss():
