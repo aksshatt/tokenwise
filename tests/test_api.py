@@ -1,7 +1,10 @@
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
 
 from tokenwise import api
+from tokenwise.classifier import profile
 
 app = api.app
 
@@ -68,6 +71,23 @@ def test_analyze_rejects_input_larger_than_every_model_context_window(monkeypatc
 
     assert response.status_code == 422
     assert response.json() == {"detail": "No capable model can fit the estimated input of 5 tokens"}
+
+
+def test_analyze_returns_client_error_when_catalog_has_no_model_for_task_tier(monkeypatch):
+    model = api.default_catalog()[1]
+    monkeypatch.setattr(api, "default_catalog", lambda: [model])
+    monkeypatch.setattr(
+        api,
+        "default_hybrid",
+        lambda: SimpleNamespace(classify=lambda task: profile("architecture")),
+    )
+
+    response = TestClient(app).post(
+        "/v1/analyze", json={"task": "Design distributed system architecture"}
+    )
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "No model in the catalog meets the advanced tier"}
 
 
 def test_analyze_uses_ml_classifier_for_wording_the_rules_miss():
