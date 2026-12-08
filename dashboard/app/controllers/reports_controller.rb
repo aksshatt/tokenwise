@@ -1,3 +1,5 @@
+require "csv"
+
 class ReportsController < ActionController::Base
   def show
     path = ENV.fetch("TOKENWISE_USAGE_DB") { Rails.root.join("../tokenwise-usage.db").to_s }
@@ -42,6 +44,32 @@ class ReportsController < ActionController::Base
         @unpriced = db.get_first_value("SELECT COUNT(*) FROM usage")
       end
     end
+  ensure
+    db&.close
+  end
+
+  def export
+    path = ENV.fetch("TOKENWISE_USAGE_DB") { Rails.root.join("../tokenwise-usage.db").to_s }
+    rows = []
+    if File.file?(path)
+      db = SQLite3::Database.new(path, readonly: true)
+      db.busy_timeout = 3000
+      if db.table_info("usage").any?
+        db.transaction do
+          db.execute("SELECT user, SUM(cost_usd) FROM usage GROUP BY user ORDER BY 2 DESC").each do |name, spend|
+            rows << ["User", name, spend]
+          end
+          db.execute("SELECT model_id, SUM(cost_usd) FROM usage GROUP BY model_id ORDER BY 2 DESC").each do |name, spend|
+            rows << ["Model", name, spend]
+          end
+        end
+      end
+    end
+    csv = CSV.generate do |output|
+      output << ["Dimension", "Name", "Spend USD"]
+      rows.each { |row| output << row }
+    end
+    send_data csv, filename: "tokenwise-usage.csv", type: "text/csv; charset=utf-8"
   ensure
     db&.close
   end

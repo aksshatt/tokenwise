@@ -30,4 +30,5 @@ a{color:#075b47}small{color:#435a52}turbo-frame{display:block}
 <tr><td><%= scope.capitalize %> · <%= name %></td><td><%= number_to_currency(spend, precision: 4) %></td>
 <td><%= number_to_currency(limit) %></td><td><%= threshold ? "#{threshold}% threshold reached" : "Within budget" %></td></tr>
 <% end %></tbody></table></article><small>Current UTC month. Only dated requests count toward budgets.</small><% end %></section>
+<a href="/reports.csv">Download CSV</a> ·
 <a href="/" data-turbo-frame="report">Refresh report</a></turbo-frame></main></body></html>
