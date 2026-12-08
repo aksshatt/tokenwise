@@ -76,3 +76,23 @@ def test_select_files_resolves_relative_python_imports():
         "src/tokenwise/api.py",
         "src/tokenwise/catalog.py",
     ]
+
+
+def test_select_files_follows_transitive_python_imports():
+    files = [
+        ContextFile(path="src/tokenwise/auth.py", content="class Token: pass\n"),
+        ContextFile(path="src/tokenwise/pricing.py", content="class Cost: pass\n"),
+        ContextFile(
+            path="src/tokenwise/catalog.py", content="from tokenwise.pricing import Cost\n"
+        ),
+        ContextFile(path="src/tokenwise/api.py", content="from tokenwise.catalog import Model\n"),
+    ]
+
+    suggestion = select_files("Update the API", files, token_budget=100)
+
+    assert [file.path for file in suggestion.selected_files] == [
+        "src/tokenwise/api.py",
+        "src/tokenwise/catalog.py",
+        "src/tokenwise/pricing.py",
+    ]
+    assert suggestion.omitted_paths == ["src/tokenwise/auth.py"]
