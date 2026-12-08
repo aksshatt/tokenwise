@@ -56,6 +56,20 @@ def test_complete_uses_openai_catalog_when_only_openai_is_configured(
     assert response.json()["model_id"] == "gpt-6-luna"
 
 
+def test_complete_returns_service_unavailable_without_provider_key(monkeypatch, tmp_path):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("TOKENWISE_USAGE_DB", str(tmp_path / "usage.db"))
+
+    with TestClient(api.app, raise_server_exceptions=False) as client:
+        response = client.post(
+            "/v1/complete", json={"task": "Correct the grammar", "user": "priya"}
+        )
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Set ANTHROPIC_API_KEY or OPENAI_API_KEY"}
+
+
 def test_complete_records_usage_in_configured_database(completion_client, tmp_path):
     client, _ = completion_client
     response = client.post("/v1/complete", json={"task": "Correct the grammar", "user": "priya"})
