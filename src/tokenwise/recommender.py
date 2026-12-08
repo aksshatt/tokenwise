@@ -38,9 +38,11 @@ class Recommendation(BaseModel):
     estimate: Estimate
     estimated_cost_usd: float
     alternatives: list[ModelAlternative] = Field(default_factory=list)
+    confidence: float | None = None
 
 
 _EFFORT_ORDER = list(Effort)
+_CONFIDENCE_THRESHOLD = 0.7
 
 
 def _supported_effort(requested: Effort, levels: list[str]) -> Effort:
@@ -54,8 +56,15 @@ def recommend(
     task: str,
     catalog: list[Model],
     classifier: Callable[[str], Classification] = classify,
+    confidence: float | None = None,
 ) -> Recommendation:
     classification = classifier(task)
+    if confidence is not None and confidence < _CONFIDENCE_THRESHOLD:
+        tiers = list(Tier)
+        current = tiers.index(classification.tier)
+        classification = classification.model_copy(
+            update={"tier": tiers[min(current + 1, len(tiers) - 1)]}
+        )
     estimate = Estimate(
         input_tokens=estimate_input_tokens(task),
         output_tokens=estimate_output_tokens(classification.tier),
@@ -82,6 +91,7 @@ def recommend(
             model_id=model.id,
             estimate=adjusted,
             estimated_cost_usd=estimate_cost(model, adjusted),
+            confidence=confidence,
         )
 
     plans = sorted(map(plan, candidates), key=lambda candidate: candidate.estimated_cost_usd)

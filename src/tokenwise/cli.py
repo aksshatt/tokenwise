@@ -84,7 +84,13 @@ def main(
     if args.command in {"analyze", "run"}:
         catalog = [m for m in catalog if args.tool in m.cli_models]
     try:
-        recommendation = recommend(args.task, catalog, classifier=default_hybrid().classify)
+        classification, confidence = default_hybrid().classify_with_confidence(args.task)
+        recommendation = recommend(
+            args.task,
+            catalog,
+            classifier=lambda task: classification,
+            confidence=confidence,
+        )
     except NoCapableModelError as error:
         print(f"tokenwise: {error}", file=sys.stderr)
         return 2

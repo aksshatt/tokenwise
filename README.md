@@ -78,7 +78,9 @@ The response also includes up to three other capable models, ranked by estimated
 must meet the task tier and have a context window large enough for the estimated input. If the
 catalog has no model at the required tier or no model can fit the estimated input, the API returns
 `422`. Alternatives are cost comparisons only; the catalog does not yet contain measured per-model
-quality scores.
+quality scores. The `confidence` field is the classifier's uncalibrated maximum class score. Scores
+below `0.7` raise the minimum recommended tier by one; this is a conservative heuristic, not a
+calibrated probability guarantee.
 
 ## Gateway completions
 
