@@ -16,6 +16,8 @@ a{color:#075b47}small{color:#435a52}turbo-frame{display:block}
 <article><h2>Estimated savings</h2><strong><%= number_to_currency(@savings, precision: 4) %></strong>
 <p><small>Compared with one advanced call per request. Requests without a baseline: <%= @unpriced %>.</small></p></article>
 </section><section class="grid">
+<% if @spend_spike %><aside role="status"><strong>Spend spike alert</strong><br>
+Recent daily average is <%= @spend_spike %>× the previous 23-day daily average.</aside><% end %>
 <% {"User" => @users, "Team" => @teams, "Final model" => @models, "Category" => @categories, "Provider" => @providers}.each do |label, amounts| %>
 <article><h2>Spend by <%= label.downcase %></h2>
 <% if amounts.empty? %><p>No recorded usage.</p><% else %>
