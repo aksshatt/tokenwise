@@ -235,6 +235,8 @@ on-screen budget alerts at 50%, 80%, and 100% of monthly spend. Spend is grouped
 model, category, and provider. Use **Download CSV** to export user, model, category, and provider
 totals, or **Download monthly CSV** for current-month totals from dated usage. Budget alerts are
 advisory.
+The dashboard also flags a spend spike when recent 7-day average spend is at least twice the prior
+23-day daily average; this is an advisory threshold, not an automated alert delivery.
 CSV text fields that could be interpreted as spreadsheet formulas are prefixed with an apostrophe.
 The dashboard also summarizes submitted helpfulness and retry feedback by model and task category.
 It includes daily spend for the last 30 days and weekly spend for the last 12 weeks when usage rows

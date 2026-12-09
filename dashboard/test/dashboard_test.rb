@@ -175,4 +175,24 @@ class DashboardTest < Minitest::Test
     assert_includes last_response.body, "$3.2500"
     refute_includes last_response.body, "$8.0000"
   end
+
+  def test_warns_when_recent_average_spend_doubles_prior_period_average
+    SQLite3::Database.open(ENV.fetch("TOKENWISE_USAGE_DB")) do |db|
+      db.execute_batch(<<~SQL)
+        CREATE TABLE usage_time (usage_id INTEGER PRIMARY KEY, recorded_at TEXT);
+        INSERT INTO usage_time VALUES (1, datetime('now', '-1 day'));
+        INSERT INTO usage VALUES (2, 'rohan', 'docs', 'claude-haiku', 10, 20, 100, 0, 0);
+        INSERT INTO usage_time VALUES (2, datetime('now', '-2 days'));
+        INSERT INTO usage VALUES (3, 'rohan', 'docs', 'claude-haiku', 10, 20, 1, 0, 0);
+        INSERT INTO usage_time VALUES (3, datetime('now', '-10 days'));
+      SQL
+    end
+
+    get "/"
+
+    assert last_response.ok?
+    assert_includes last_response.body, "Spend spike alert"
+    assert_includes last_response.body, "Recent daily average is"
+    assert_match(/\d+\.\d+× the previous 23-day daily average/, last_response.body)
+  end
 end
