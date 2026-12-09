@@ -98,6 +98,8 @@ export TOKENWISE_ALLOWED_MODELS="claude-haiku,claude-sonnet"
 The setting is server-side and applies globally to API requests. If no allowed model meets a task's
 capability or context requirements, the API returns `403`. Standalone CLI recommendations do not
 currently read this server setting.
+Set `TOKENWISE_MAX_EFFORT` to `minimal`, `low`, `medium`, `high`, or `max` to cap reasoning effort
+in analysis and provider requests. Models without a supported effort at or below the cap are skipped.
 To choose where SQLite stores usage, set `TOKENWISE_USAGE_DB` to a writable file path. It defaults
 to `tokenwise-usage.db` in the server's working directory.
 
