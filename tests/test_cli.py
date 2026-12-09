@@ -82,7 +82,9 @@ def test_run_claude_launches_claude_code_with_recommended_alias():
     )
 
     assert exit_code == 0
-    assert launched == [build_claude_command("haiku", "Correct the grammar in this paragraph")]
+    assert launched == [
+        build_claude_command("haiku", "Correct the grammar in this paragraph", "minimal")
+    ]
 
 
 def test_run_codex_launches_recommended_model_and_effort():
@@ -151,7 +153,9 @@ def test_run_only_considers_models_available_in_the_tool():
         catalog=catalog,
     )
 
-    assert launched == [build_claude_command("ok", "Correct the grammar in this paragraph")]
+    assert launched == [
+        build_claude_command("ok", "Correct the grammar in this paragraph", "minimal")
+    ]
 
 
 def test_run_prints_plan_with_model_effort_and_cost_before_launch(capsys):
@@ -173,3 +177,83 @@ def test_analyze_uses_ml_classifier_for_wording_the_rules_miss(capsys):
     main(["analyze", "Please proofread this paragraph for spelling mistakes"])
 
     assert json.loads(capsys.readouterr().out)["category"] == "grammar"
+
+
+def test_analyze_respects_model_allowlist(monkeypatch, capsys):
+    monkeypatch.setenv("TOKENWISE_ALLOWED_MODELS", "claude-sonnet")
+
+    assert main(["analyze", "Correct the grammar in this paragraph"]) == 0
+
+    assert json.loads(capsys.readouterr().out)["model_id"] == "claude-sonnet"
+
+
+def test_run_does_not_launch_model_blocked_by_allowlist(monkeypatch, capsys):
+    monkeypatch.setenv("TOKENWISE_ALLOWED_MODELS", "claude-sonnet")
+    launched = []
+
+    assert (
+        main(
+            ["run", "claude", "Correct the grammar in this paragraph"],
+            runner=lambda command: launched.append(command) or 0,
+        )
+        == 0
+    )
+
+    assert launched == [
+        [
+            "claude",
+            "--model",
+            "sonnet",
+            "--effort",
+            "low",
+            "Correct the grammar in this paragraph",
+        ]
+    ]
+
+
+def test_analyze_and_run_apply_effort_caps(monkeypatch, capsys):
+    monkeypatch.setenv("TOKENWISE_MAX_EFFORT", "low")
+    assert main(["analyze", "Design the architecture for this whole codebase"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["effort"] == "low"
+
+    monkeypatch.setattr(
+        "tokenwise.cli.default_hybrid",
+        lambda: SimpleNamespace(classify_with_confidence=lambda task: (profile("general"), 1.0)),
+    )
+    launched = []
+    assert (
+        main(
+            ["run", "codex", "Handle this request"],
+            runner=lambda command: launched.append(command) or 0,
+        )
+        == 0
+    )
+    assert 'model_reasoning_effort="low"' in launched[0]
+
+
+def test_run_passes_category_effort_cap_to_claude(monkeypatch):
+    monkeypatch.setenv("TOKENWISE_MAX_EFFORT_BY_CATEGORY", '{"general":"medium"}')
+    monkeypatch.setattr(
+        "tokenwise.cli.default_hybrid",
+        lambda: SimpleNamespace(classify_with_confidence=lambda task: (profile("general"), 1.0)),
+    )
+    launched = []
+
+    assert (
+        main(
+            ["run", "claude", "Handle this request"],
+            runner=lambda command: launched.append(command) or 0,
+        )
+        == 0
+    )
+
+    assert "--effort" in launched[0]
+    assert launched[0][launched[0].index("--effort") + 1] == "medium"
+
+
+def test_cli_reports_invalid_effort_policy(monkeypatch, capsys):
+    monkeypatch.setenv("TOKENWISE_MAX_EFFORT", "turbo")
+
+    assert main(["analyze", "Fix typo"]) == 2
+    assert "TOKENWISE_MAX_EFFORT" in capsys.readouterr().err
