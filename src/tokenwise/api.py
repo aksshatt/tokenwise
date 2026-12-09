@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from tokenwise.anthropic_provider import AnthropicProvider
 from tokenwise.catalog import Model, default_catalog
+from tokenwise.classifier import Effort
 from tokenwise.context_optimizer import ContextFile, ContextSuggestion, select_files
 from tokenwise.gateway import Gateway, GatewayResult, Provider
 from tokenwise.history_optimizer import HistoryReview, review_history
@@ -73,6 +74,19 @@ def _apply_model_allowlist(catalog: list[Model]) -> tuple[list[Model], bool]:
     return [model for model in catalog if model.id in allowed], True
 
 
+def _max_effort_policy() -> Effort | None:
+    configured = os.environ.get("TOKENWISE_MAX_EFFORT")
+    if configured is None:
+        return None
+    try:
+        return Effort(configured.strip().lower())
+    except ValueError:
+        raise HTTPException(
+            status_code=500,
+            detail="TOKENWISE_MAX_EFFORT must be minimal, low, medium, high, or max",
+        ) from None
+
+
 class AnalyzeRequest(BaseModel):
     task: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -122,6 +136,7 @@ def analyze(request: AnalyzeRequest) -> Recommendation:
             catalog,
             classifier=lambda task: classification,
             confidence=confidence,
+            max_effort=_max_effort_policy(),
         )
     except (NoCapableModelError, NoContextWindowModelError):
         if policy_active:
@@ -185,6 +200,7 @@ def complete(
             cache=request.state.completion_cache,
             provider_name=None,
             classifier=default_hybrid().classify_with_confidence,
+            max_effort=_max_effort_policy(),
         )
         try:
             return gateway.complete(payload.task, payload.user)
