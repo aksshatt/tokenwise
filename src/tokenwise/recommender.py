@@ -59,6 +59,7 @@ def recommend(
     classifier: Callable[[str], Classification] = classify,
     confidence: float | None = None,
     quality_rates: dict[str, float] | None = None,
+    max_effort: Effort | None = None,
 ) -> Recommendation:
     classification = classifier(task)
     if confidence is not None and confidence < _CONFIDENCE_THRESHOLD:
@@ -67,12 +68,26 @@ def recommend(
         classification = classification.model_copy(
             update={"tier": tiers[min(current + 1, len(tiers) - 1)]}
         )
+    if max_effort is not None and _EFFORT_ORDER.index(classification.effort) > _EFFORT_ORDER.index(
+        max_effort
+    ):
+        classification = classification.model_copy(update={"effort": max_effort})
     estimate = Estimate(
         input_tokens=estimate_input_tokens(task),
         output_tokens=estimate_output_tokens(classification.tier),
         reasoning_tokens=estimate_reasoning_tokens(classification.effort),
     )
     tier_candidates = capable_models(catalog, classification.tier)
+    if max_effort is not None:
+        tier_candidates = [
+            model
+            for model in tier_candidates
+            if any(
+                level in model.effort_levels
+                and _EFFORT_ORDER.index(level) <= _EFFORT_ORDER.index(max_effort)
+                for level in _EFFORT_ORDER
+            )
+        ]
     if not tier_candidates:
         raise NoCapableModelError(classification.tier)
     candidates = [

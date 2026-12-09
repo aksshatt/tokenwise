@@ -13,9 +13,11 @@ from tokenwise.usage import UsageLog
 class FakeProvider:
     def __init__(self):
         self.calls = []
+        self.efforts = []
 
     def complete(self, model_id, prompt, effort=None):
         self.calls.append((model_id, prompt))
+        self.efforts.append(effort)
         return Completion(text="Corrected.", input_tokens=9, output_tokens=3)
 
 
@@ -88,6 +90,19 @@ def test_complete_does_not_call_provider_when_allowlist_matches_no_models(
     assert response.status_code == 403
     assert response.json() == {"detail": "No allowed model meets this task's requirements"}
     assert provider.calls == []
+
+
+def test_complete_passes_server_maximum_effort_to_provider(completion_client, monkeypatch):
+    client, provider = completion_client
+    monkeypatch.setenv("TOKENWISE_MAX_EFFORT", "low")
+
+    response = client.post(
+        "/v1/complete",
+        json={"task": "Design a distributed system architecture", "user": "priya"},
+    )
+
+    assert response.status_code == 200
+    assert provider.efforts == ["low"]
 
 
 def test_complete_escalates_when_json_output_is_invalid(completion_client, monkeypatch):

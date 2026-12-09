@@ -1,4 +1,5 @@
 from tokenwise.catalog import default_catalog
+from tokenwise.classifier import Effort
 from tokenwise.estimator import Estimate, estimate_cost
 from tokenwise.gateway import Completion, Gateway
 from tokenwise.usage import UsageEntry, UsageLog
@@ -75,6 +76,23 @@ def test_category_feedback_can_outweigh_small_price_difference(tmp_path):
     )
 
     assert result.model_id == "reliable"
+
+
+def test_effort_policy_skips_escalation_models_above_the_cap():
+    lightweight = default_catalog()[0]
+    standard = default_catalog()[1].model_copy(update={"effort_levels": ["high"]})
+    provider = FakeProvider()
+    gateway = Gateway(
+        provider,
+        [lightweight, standard],
+        validator=lambda task, text: False,
+        max_effort=Effort.LOW,
+    )
+
+    result = gateway.complete("Correct the grammar in this paragraph")
+
+    assert result.attempts == [lightweight.id]
+    assert provider.calls == [lightweight.id]
 
 
 def test_gateway_can_restrict_candidates_to_a_provider():
