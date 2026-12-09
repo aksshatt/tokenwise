@@ -71,6 +71,43 @@ def test_analyze_applies_server_maximum_effort(monkeypatch):
     assert response.json()["effort"] == "low"
 
 
+def test_analyze_applies_category_specific_effort_cap(monkeypatch):
+    monkeypatch.setenv("TOKENWISE_MAX_EFFORT_BY_CATEGORY", '{"architecture":"medium"}')
+    monkeypatch.setattr(
+        api,
+        "default_hybrid",
+        lambda: SimpleNamespace(
+            classify_with_confidence=lambda task: (profile("architecture"), 0.9)
+        ),
+    )
+
+    response = TestClient(app).post(
+        "/v1/analyze", json={"task": "Design a distributed system architecture"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["category"] == "architecture"
+    assert response.json()["effort"] == "medium"
+
+
+def test_category_effort_cap_does_not_apply_to_other_categories(monkeypatch):
+    monkeypatch.setenv("TOKENWISE_MAX_EFFORT_BY_CATEGORY", '{"grammar":"minimal"}')
+    monkeypatch.setattr(
+        api,
+        "default_hybrid",
+        lambda: SimpleNamespace(
+            classify_with_confidence=lambda task: (profile("architecture"), 0.9)
+        ),
+    )
+
+    response = TestClient(app).post(
+        "/v1/analyze", json={"task": "Design a distributed system architecture"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["effort"] == "high"
+
+
 def test_prompt_optimizer_endpoint_returns_reviewable_result():
     prompt = "Please update the README. Please update the README."
 
