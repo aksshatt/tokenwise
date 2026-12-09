@@ -88,6 +88,16 @@ are 1, documentation 2, CRUD/UI/general 3, complex debugging 4, and repository a
 
 Set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or both in the API server environment to enable the
 corresponding completion providers. The gateway routes each recommended model to its provider.
+Set `TOKENWISE_ALLOWED_MODELS` to a comma-separated model ID allowlist to restrict both
+`/v1/analyze` recommendations and `/v1/complete` routing, for example:
+
+```bash
+export TOKENWISE_ALLOWED_MODELS="claude-haiku,claude-sonnet"
+```
+
+The setting is server-side and applies globally to API requests. If no allowed model meets a task's
+capability or context requirements, the API returns `403`. Standalone CLI recommendations do not
+currently read this server setting.
 To choose where SQLite stores usage, set `TOKENWISE_USAGE_DB` to a writable file path. It defaults
 to `tokenwise-usage.db` in the server's working directory.
 

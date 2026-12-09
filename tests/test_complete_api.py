@@ -74,6 +74,22 @@ def test_complete_returns_service_unavailable_without_provider_key(monkeypatch, 
     assert response.json() == {"detail": "Set ANTHROPIC_API_KEY or OPENAI_API_KEY"}
 
 
+def test_complete_does_not_call_provider_when_allowlist_matches_no_models(
+    completion_client, monkeypatch
+):
+    client, provider = completion_client
+    monkeypatch.setenv("TOKENWISE_ALLOWED_MODELS", "disabled-model")
+
+    response = client.post(
+        "/v1/complete",
+        json={"task": "Correct the grammar in this paragraph", "user": "priya"},
+    )
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": "No allowed model meets this task's requirements"}
+    assert provider.calls == []
+
+
 def test_complete_escalates_when_json_output_is_invalid(completion_client, monkeypatch):
     class SequenceProvider:
         def __init__(self):

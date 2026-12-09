@@ -65,6 +65,14 @@ def _available_catalog() -> list[Model]:
     return [model for model in default_catalog() if model.provider in configured]
 
 
+def _apply_model_allowlist(catalog: list[Model]) -> tuple[list[Model], bool]:
+    configured = os.environ.get("TOKENWISE_ALLOWED_MODELS")
+    if configured is None:
+        return catalog, False
+    allowed = {model_id.strip() for model_id in configured.split(",") if model_id.strip()}
+    return [model for model in catalog if model.id in allowed], True
+
+
 class AnalyzeRequest(BaseModel):
     task: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -107,12 +115,20 @@ def history_review(request: HistoryRequest) -> HistoryReview:
 @app.post("/v1/analyze")
 def analyze(request: AnalyzeRequest) -> Recommendation:
     classification, confidence = default_hybrid().classify_with_confidence(request.task)
-    return recommend(
-        request.task,
-        _available_catalog(),
-        classifier=lambda task: classification,
-        confidence=confidence,
-    )
+    catalog, policy_active = _apply_model_allowlist(_available_catalog())
+    try:
+        return recommend(
+            request.task,
+            catalog,
+            classifier=lambda task: classification,
+            confidence=confidence,
+        )
+    except (NoCapableModelError, NoContextWindowModelError):
+        if policy_active:
+            raise HTTPException(
+                status_code=403, detail="No allowed model meets this task's requirements"
+            ) from None
+        raise
 
 
 class CompleteRequest(AnalyzeRequest):
@@ -128,7 +144,9 @@ class FeedbackRequest(BaseModel):
 
 
 def get_provider() -> Iterator[Provider]:
-    catalog = _available_catalog()
+    catalog, policy_active = _apply_model_allowlist(_available_catalog())
+    if policy_active and not catalog:
+        raise HTTPException(status_code=403, detail="The model allowlist disables all models")
     providers: dict[str, Provider] = {}
     if any(model.provider == "anthropic" for model in catalog) and os.environ.get(
         "ANTHROPIC_API_KEY"
@@ -157,17 +175,25 @@ def get_provider() -> Iterator[Provider]:
 def complete(
     payload: CompleteRequest, request: Request, provider: Annotated[Provider, Depends(get_provider)]
 ) -> GatewayResult:
+    catalog, policy_active = _apply_model_allowlist(_available_catalog())
     with closing(open_usage_log()) as usage_log:
         gateway = Gateway(
             provider,
-            _available_catalog(),
+            catalog,
             validator=validate_output,
             usage_log=usage_log,
             cache=request.state.completion_cache,
             provider_name=None,
             classifier=default_hybrid().classify_with_confidence,
         )
-        return gateway.complete(payload.task, payload.user)
+        try:
+            return gateway.complete(payload.task, payload.user)
+        except (NoCapableModelError, NoContextWindowModelError):
+            if policy_active:
+                raise HTTPException(
+                    status_code=403, detail="No allowed model meets this task's requirements"
+                ) from None
+            raise
 
 
 @app.post("/v1/feedback", status_code=201)
