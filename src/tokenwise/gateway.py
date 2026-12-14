@@ -4,7 +4,7 @@ from typing import Protocol
 from pydantic import BaseModel, PrivateAttr
 
 from tokenwise.catalog import Model, Tier, capable_models
-from tokenwise.classifier import classify
+from tokenwise.classifier import Classification, classify
 from tokenwise.estimator import Estimate, estimate_cost
 from tokenwise.recommender import recommend
 from tokenwise.usage import UsageEntry, UsageLog
@@ -21,6 +21,7 @@ class Provider(Protocol):
 
 
 Validator = Callable[[str, str], bool]
+Classifier = Callable[[str], tuple[Classification, float]]
 
 
 class GatewayResult(BaseModel):
@@ -45,6 +46,7 @@ class Gateway:
         usage_log: UsageLog | None = None,
         cache: dict[str, GatewayResult] | None = None,
         provider_name: str | None = "anthropic",
+        classifier: Classifier | None = None,
     ) -> None:
         self._usage_log = usage_log
         self._max_escalations = max_escalations
@@ -54,13 +56,23 @@ class Gateway:
         ]
         self._validator = validator
         self._cache = cache if cache is not None else {}
+        self._classifier = classifier
 
     def complete(self, task: str, user: str = "anonymous") -> GatewayResult:
         if task in self._cache:
             cached = self._cache[task].model_copy(update={"cache_hit": True})
             self._record_cache_hit(user, task, cached)
             return cached
-        recommendation = recommend(task, self._catalog)
+        if self._classifier is None:
+            recommendation = recommend(task, self._catalog)
+        else:
+            classification, confidence = self._classifier(task)
+            recommendation = recommend(
+                task,
+                self._catalog,
+                classifier=lambda _: classification,
+                confidence=confidence,
+            )
         model_id = recommendation.model_id
         attempts = [model_id]
         completions = [self._complete(model_id, task, recommendation.effort.value)]

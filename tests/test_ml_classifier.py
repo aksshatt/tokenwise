@@ -55,6 +55,15 @@ def test_hybrid_uses_ml_category_when_confident():
     assert hybrid.classify("Polish the wording of this email") == profile("grammar")
 
 
+def test_hybrid_exposes_model_confidence_with_the_selected_classification():
+    hybrid = HybridClassifier(StubModel("grammar", 0.9), threshold=0.2)
+
+    classification, confidence = hybrid.classify_with_confidence("Polish the wording of this email")
+
+    assert classification == profile("grammar")
+    assert confidence == 0.9
+
+
 def test_hybrid_falls_back_to_rules_when_not_confident():
     hybrid = HybridClassifier(StubModel("architecture", 0.1), threshold=0.2)
 

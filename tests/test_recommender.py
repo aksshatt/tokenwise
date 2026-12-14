@@ -72,6 +72,22 @@ def test_recommendation_fails_when_no_capable_model_fits_input():
         recommend("Correct grammar " + "word " * 40, [too_small])
 
 
+def test_low_classifier_confidence_raises_the_minimum_tier_once():
+    standard = _model("standard", Tier.STANDARD, 1.0, 5.0)
+    advanced = _model("advanced", Tier.ADVANCED, 15.0, 75.0)
+
+    result = recommend(
+        "Generate documentation",
+        [standard, advanced],
+        classifier=lambda task: profile("documentation"),
+        confidence=0.6,
+    )
+
+    assert result.tier == Tier.ADVANCED
+    assert result.model_id == "advanced"
+    assert result.confidence == 0.6
+
+
 def test_ranks_candidates_by_cost_at_their_supported_effort():
     expensive_minimum = _model("high-effort", Tier.STANDARD, 1, 1).model_copy(
         update={"effort_levels": ["high"]}
