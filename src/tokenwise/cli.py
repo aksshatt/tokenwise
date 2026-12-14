@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import subprocess
 import sys
 from collections.abc import Callable
@@ -11,12 +12,17 @@ from tokenwise.benchmark import DATASET, benchmark
 from tokenwise.catalog import Model, default_catalog
 from tokenwise.grammar_eval import compare
 from tokenwise.ml_classifier import default_hybrid
+from tokenwise.policy import apply_model_allowlist, max_effort_policy
 from tokenwise.prompt_optimizer import optimize_prompt
 from tokenwise.recommender import NoCapableModelError, recommend
 
 
-def build_claude_command(model_alias: str, task: str) -> list[str]:
-    return ["claude", "--model", model_alias, task]
+def build_claude_command(model_alias: str, task: str, effort: str | None = None) -> list[str]:
+    command = ["claude", "--model", model_alias]
+    if effort is not None:
+        # Claude Code's CLI starts at low effort; TokenWise's minimal maps to that floor.
+        command.extend(["--effort", "low" if effort == "minimal" else effort])
+    return [*command, task]
 
 
 def build_codex_command(model_id: str, effort: str, task: str) -> list[str]:
@@ -82,17 +88,32 @@ def main(
             print(benchmark(args.dataset, catalog))
         return 0
     if args.command in {"analyze", "run"}:
+        catalog, policy_active = apply_model_allowlist(
+            catalog, os.environ.get("TOKENWISE_ALLOWED_MODELS")
+        )
         catalog = [m for m in catalog if args.tool in m.cli_models]
     try:
         classification, confidence = default_hybrid().classify_with_confidence(args.task)
+        max_effort = max_effort_policy(
+            classification.category,
+            os.environ.get("TOKENWISE_MAX_EFFORT"),
+            os.environ.get("TOKENWISE_MAX_EFFORT_BY_CATEGORY"),
+        )
         recommendation = recommend(
             args.task,
             catalog,
             classifier=lambda task: classification,
             confidence=confidence,
+            max_effort=max_effort,
         )
-    except NoCapableModelError as error:
+    except ValueError as error:
         print(f"tokenwise: {error}", file=sys.stderr)
+        return 2
+    except NoCapableModelError as error:
+        if policy_active:
+            print("tokenwise: no allowed model meets this task's requirements", file=sys.stderr)
+        else:
+            print(f"tokenwise: {error}", file=sys.stderr)
         return 2
     if args.command == "analyze":
         print(recommendation.model_dump_json(indent=2))
@@ -107,5 +128,5 @@ def main(
     if args.tool == "codex":
         command = build_codex_command(alias, recommendation.effort, args.task)
     else:
-        command = build_claude_command(alias, args.task)
+        command = build_claude_command(alias, args.task, recommendation.effort)
     return runner(command)

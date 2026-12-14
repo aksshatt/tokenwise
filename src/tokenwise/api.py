@@ -1,4 +1,3 @@
-import json
 import os
 from collections.abc import Iterator
 from contextlib import asynccontextmanager, closing
@@ -17,6 +16,7 @@ from tokenwise.gateway import Gateway, GatewayResult, Provider
 from tokenwise.history_optimizer import HistoryReview, review_history
 from tokenwise.ml_classifier import default_hybrid
 from tokenwise.openai_provider import OpenAIProvider
+from tokenwise.policy import apply_model_allowlist, max_effort_policy
 from tokenwise.prompt_optimizer import PromptOptimization, optimize_prompt
 from tokenwise.provider_router import ProviderRouter
 from tokenwise.recommender import (
@@ -68,49 +68,18 @@ def _available_catalog() -> list[Model]:
 
 
 def _apply_model_allowlist(catalog: list[Model]) -> tuple[list[Model], bool]:
-    configured = os.environ.get("TOKENWISE_ALLOWED_MODELS")
-    if configured is None:
-        return catalog, False
-    allowed = {model_id.strip() for model_id in configured.split(",") if model_id.strip()}
-    return [model for model in catalog if model.id in allowed], True
+    return apply_model_allowlist(catalog, os.environ.get("TOKENWISE_ALLOWED_MODELS"))
 
 
 def _max_effort_policy(category: str | None = None) -> Effort | None:
-    caps = []
-    configured = os.environ.get("TOKENWISE_MAX_EFFORT")
-    if configured is not None:
-        try:
-            caps.append(Effort(configured.strip().lower()))
-        except ValueError:
-            raise HTTPException(
-                status_code=500,
-                detail="TOKENWISE_MAX_EFFORT must be minimal, low, medium, high, or max",
-            ) from None
-
-    category_config = os.environ.get("TOKENWISE_MAX_EFFORT_BY_CATEGORY")
-    if category_config is not None:
-        try:
-            values = json.loads(category_config)
-            if not isinstance(values, dict):
-                raise ValueError
-            parsed_values = {
-                key: Effort(value.strip().lower())
-                for key, value in values.items()
-                if isinstance(key, str) and isinstance(value, str)
-            }
-            if len(parsed_values) != len(values):
-                raise ValueError
-        except (json.JSONDecodeError, AttributeError, ValueError):
-            raise HTTPException(
-                status_code=500,
-                detail=(
-                    "TOKENWISE_MAX_EFFORT_BY_CATEGORY must be a JSON object of category to effort"
-                ),
-            ) from None
-        if category is not None and category in parsed_values:
-            caps.append(parsed_values[category])
-
-    return min(caps, key=list(Effort).index) if caps else None
+    try:
+        return max_effort_policy(
+            category,
+            os.environ.get("TOKENWISE_MAX_EFFORT"),
+            os.environ.get("TOKENWISE_MAX_EFFORT_BY_CATEGORY"),
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from None
 
 
 class AnalyzeRequest(BaseModel):
