@@ -58,6 +58,34 @@ def test_openai_provider_requires_an_api_key(monkeypatch):
         OpenAIProvider(catalog=default_catalog())
 
 
+def test_openai_provider_passes_reasoning_effort():
+    requests = []
+    model = next(model for model in default_catalog() if model.id == "gpt-6-luna")
+    provider = OpenAIProvider(
+        api_key="test-key",
+        catalog=[model],
+        transport=httpx.MockTransport(
+            lambda request: (
+                requests.append(request)
+                or httpx.Response(
+                    200,
+                    json={
+                        "output": [],
+                        "usage": {"input_tokens": 1, "output_tokens": 1},
+                    },
+                    request=request,
+                )
+            )
+        ),
+    )
+    try:
+        provider.complete("gpt-6-luna", "hello", "low")
+    finally:
+        provider.close()
+
+    assert json.loads(requests[0].content)["reasoning"] == {"effort": "low"}
+
+
 def test_openai_provider_rejects_a_non_openai_model_without_sending_a_request():
     requests = []
     provider = OpenAIProvider(

@@ -34,19 +34,22 @@ class AnthropicProvider:
             transport=transport,
         )
 
-    def complete(self, model_id: str, prompt: str) -> Completion:
+    def complete(self, model_id: str, prompt: str, effort: str | None = None) -> Completion:
         model = self._models[model_id]
         if model.provider != "anthropic":
             raise ValueError(f"Model {model_id!r} is not an Anthropic model")
         if not model.api_model_id:
             raise ValueError(f"Model {model_id!r} has no Anthropic API model ID")
+        payload = {
+            "model": model.api_model_id,
+            "max_tokens": self._max_tokens,
+            "messages": [{"role": "user", "content": prompt}],
+        }
+        if effort is not None:
+            payload["output_config"] = {"effort": "low" if effort == "minimal" else effort}
         response = self._client.post(
             "/v1/messages",
-            json={
-                "model": model.api_model_id,
-                "max_tokens": self._max_tokens,
-                "messages": [{"role": "user", "content": prompt}],
-            },
+            json=payload,
         )
         response.raise_for_status()
         message = response.json()

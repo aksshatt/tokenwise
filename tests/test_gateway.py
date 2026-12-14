@@ -9,7 +9,7 @@ class FakeProvider:
         self.reply = reply
         self.calls: list[str] = []
 
-    def complete(self, model_id: str, prompt: str) -> Completion:
+    def complete(self, model_id: str, prompt: str, effort: str | None = None) -> Completion:
         self.calls.append(model_id)
         return Completion(text=f"{self.reply} by {model_id}", input_tokens=10, output_tokens=5)
 
@@ -46,6 +46,23 @@ def test_gateway_can_restrict_candidates_to_a_provider():
 
     assert result.model_id == "gpt-6-luna"
     assert provider.calls == ["gpt-6-luna"]
+
+
+def test_gateway_passes_the_recommended_effort_to_the_provider():
+    class EffortProvider:
+        def __init__(self):
+            self.efforts = []
+
+        def complete(self, model_id, prompt, effort=None):
+            self.efforts.append(effort)
+            return Completion(text="done", input_tokens=10, output_tokens=5)
+
+    provider = EffortProvider()
+    gateway = Gateway(provider, default_catalog(), provider_name="openai")
+
+    gateway.complete("Correct the grammar in this paragraph")
+
+    assert provider.efforts == ["low"]
 
 
 def test_escalates_to_next_tier_when_validation_fails():

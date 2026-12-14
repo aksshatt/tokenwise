@@ -1,6 +1,13 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from tokenwise.api import app
+
+
+@pytest.fixture(autouse=True)
+def clear_provider_api_keys(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
 
 
 def test_health_returns_ok():

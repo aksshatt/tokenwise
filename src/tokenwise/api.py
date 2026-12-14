@@ -11,7 +11,9 @@ from tokenwise.anthropic_provider import AnthropicProvider
 from tokenwise.catalog import Model, default_catalog
 from tokenwise.gateway import Gateway, GatewayResult, Provider
 from tokenwise.ml_classifier import default_hybrid
+from tokenwise.openai_provider import OpenAIProvider
 from tokenwise.prompt_optimizer import PromptOptimization, optimize_prompt
+from tokenwise.provider_router import ProviderRouter
 from tokenwise.recommender import Recommendation, recommend
 from tokenwise.usage import UsageLog
 
@@ -26,6 +28,20 @@ app = FastAPI(title="TokenWise", lifespan=lifespan)
 
 def _anthropic_catalog() -> list[Model]:
     return [model for model in default_catalog() if model.provider == "anthropic"]
+
+
+def _available_catalog() -> list[Model]:
+    configured = {
+        provider
+        for provider, variable in (
+            ("anthropic", "ANTHROPIC_API_KEY"),
+            ("openai", "OPENAI_API_KEY"),
+        )
+        if os.environ.get(variable)
+    }
+    if not configured:
+        configured = {"anthropic"}
+    return [model for model in default_catalog() if model.provider in configured]
 
 
 class AnalyzeRequest(BaseModel):
@@ -48,7 +64,7 @@ def optimize(request: OptimizeRequest) -> PromptOptimization:
 
 @app.post("/v1/analyze")
 def analyze(request: AnalyzeRequest) -> Recommendation:
-    return recommend(request.task, _anthropic_catalog(), classifier=default_hybrid().classify)
+    return recommend(request.task, _available_catalog(), classifier=default_hybrid().classify)
 
 
 class CompleteRequest(AnalyzeRequest):
@@ -56,11 +72,26 @@ class CompleteRequest(AnalyzeRequest):
 
 
 def get_provider() -> Iterator[Provider]:
-    provider = AnthropicProvider(catalog=_anthropic_catalog())
+    catalog = _available_catalog()
+    providers: dict[str, Provider] = {}
+    if any(model.provider == "anthropic" for model in catalog) and os.environ.get(
+        "ANTHROPIC_API_KEY"
+    ):
+        providers["anthropic"] = AnthropicProvider(
+            catalog=[model for model in catalog if model.provider == "anthropic"]
+        )
+    if any(model.provider == "openai" for model in catalog) and os.environ.get("OPENAI_API_KEY"):
+        providers["openai"] = OpenAIProvider(
+            catalog=[model for model in catalog if model.provider == "openai"]
+        )
+    if not providers:
+        raise ValueError("Set ANTHROPIC_API_KEY or OPENAI_API_KEY")
+    provider = ProviderRouter(providers, catalog)
     try:
         yield provider
     finally:
-        provider.close()
+        for configured_provider in providers.values():
+            configured_provider.close()
 
 
 @app.post("/v1/complete")
@@ -70,9 +101,10 @@ def complete(
     with closing(open_usage_log()) as usage_log:
         gateway = Gateway(
             provider,
-            _anthropic_catalog(),
+            _available_catalog(),
             usage_log=usage_log,
             cache=request.state.completion_cache,
+            provider_name=None,
         )
         return gateway.complete(payload.task, payload.user)
 

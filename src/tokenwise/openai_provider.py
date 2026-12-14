@@ -33,19 +33,22 @@ class OpenAIProvider:
             transport=transport,
         )
 
-    def complete(self, model_id: str, prompt: str) -> Completion:
+    def complete(self, model_id: str, prompt: str, effort: str | None = None) -> Completion:
         model = self._models[model_id]
         if model.provider != "openai":
             raise ValueError(f"Model {model_id!r} is not an OpenAI model")
         if not model.api_model_id:
             raise ValueError(f"Model {model_id!r} has no OpenAI API model ID")
+        payload = {
+            "model": model.api_model_id,
+            "input": prompt,
+            "max_output_tokens": self._max_output_tokens,
+        }
+        if effort is not None:
+            payload["reasoning"] = {"effort": effort}
         response = self._client.post(
             "/v1/responses",
-            json={
-                "model": model.api_model_id,
-                "input": prompt,
-                "max_output_tokens": self._max_output_tokens,
-            },
+            json=payload,
         )
         response.raise_for_status()
         result = response.json()
