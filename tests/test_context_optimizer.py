@@ -43,3 +43,36 @@ def test_select_files_omits_files_with_no_task_term_overlap():
 
     assert suggestion.selected_files == []
     assert suggestion.omitted_paths == ["src/tokenwise/auth.py"]
+
+
+def test_select_files_includes_imported_python_dependencies_of_relevant_files():
+    files = [
+        ContextFile(
+            path="src/tokenwise/api.py",
+            content="from tokenwise.catalog import default_catalog\n",
+        ),
+        ContextFile(path="src/tokenwise/catalog.py", content="class Model: pass\n"),
+        ContextFile(path="src/tokenwise/auth.py", content="class Token: pass\n"),
+    ]
+
+    suggestion = select_files("Update the API", files, token_budget=100)
+
+    assert [file.path for file in suggestion.selected_files] == [
+        "src/tokenwise/api.py",
+        "src/tokenwise/catalog.py",
+    ]
+    assert suggestion.omitted_paths == ["src/tokenwise/auth.py"]
+
+
+def test_select_files_resolves_relative_python_imports():
+    files = [
+        ContextFile(path="src/tokenwise/api.py", content="from .catalog import Model\n"),
+        ContextFile(path="src/tokenwise/catalog.py", content="class Model: pass\n"),
+    ]
+
+    suggestion = select_files("Update the API", files, token_budget=100)
+
+    assert [file.path for file in suggestion.selected_files] == [
+        "src/tokenwise/api.py",
+        "src/tokenwise/catalog.py",
+    ]
