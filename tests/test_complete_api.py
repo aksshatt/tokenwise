@@ -1,3 +1,4 @@
+import sqlite3
 from types import SimpleNamespace
 
 import pytest
@@ -139,6 +140,28 @@ def test_usage_reports_spend_for_each_user_and_final_model(completion_client):
     cost = (9 + 3 * 5) / 1_000_000
     assert client.get("/v1/usage/by-user").json() == {"ada": cost}
     assert client.get("/v1/usage/by-model").json() == {"claude-haiku": cost}
+
+
+def test_feedback_is_recorded_without_storing_prompt_content(completion_client, tmp_path):
+    client, _ = completion_client
+    response = client.post(
+        "/v1/feedback",
+        json={
+            "user": "priya",
+            "model_id": "claude-haiku",
+            "category": "grammar",
+            "helpful": False,
+            "retried": True,
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json() == {"recorded": True}
+    with sqlite3.connect(tmp_path / "usage.db") as db:
+        row = db.execute(
+            "SELECT user, model_id, category, helpful, retried FROM feedback"
+        ).fetchone()
+    assert row == ("priya", "claude-haiku", "grammar", 0, 1)
 
 
 def test_savings_prices_one_answer_per_request_including_cache_hits(completion_client):

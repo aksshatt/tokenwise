@@ -36,6 +36,12 @@ class UsageLog:
             "CREATE TABLE IF NOT EXISTS usage_time (usage_id INTEGER PRIMARY KEY, "
             "recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
         )
+        self._db.execute(
+            "CREATE TABLE IF NOT EXISTS feedback ("
+            "id INTEGER PRIMARY KEY, user TEXT NOT NULL, model_id TEXT NOT NULL, "
+            "category TEXT NOT NULL, helpful INTEGER NOT NULL, retried INTEGER NOT NULL, "
+            "recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+        )
 
     def savings(self) -> dict[str, float | int]:
         total, compared, baseline, actual = self._db.execute(
@@ -67,6 +73,16 @@ class UsageLog:
                 self._db.execute(
                     "INSERT INTO baseline VALUES (?, ?)", (cursor.lastrowid, baseline_usd)
                 )
+
+    def record_feedback(
+        self, *, user: str, model_id: str, category: str, helpful: bool, retried: bool
+    ) -> None:
+        with self._db:
+            self._db.execute(
+                "INSERT INTO feedback (user, model_id, category, helpful, retried) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (user, model_id, category, helpful, retried),
+            )
 
     def entries(self) -> list[UsageEntry]:
         rows = self._db.execute(f"SELECT {', '.join(_COLUMNS)} FROM usage ORDER BY id")

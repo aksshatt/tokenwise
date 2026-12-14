@@ -108,6 +108,14 @@ class CompleteRequest(AnalyzeRequest):
     user: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
+class FeedbackRequest(BaseModel):
+    user: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    model_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    category: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    helpful: bool
+    retried: bool
+
+
 def get_provider() -> Iterator[Provider]:
     catalog = _available_catalog()
     providers: dict[str, Provider] = {}
@@ -149,6 +157,19 @@ def complete(
             classifier=default_hybrid().classify_with_confidence,
         )
         return gateway.complete(payload.task, payload.user)
+
+
+@app.post("/v1/feedback", status_code=201)
+def feedback(payload: FeedbackRequest) -> dict[str, bool]:
+    with closing(open_usage_log()) as usage_log:
+        usage_log.record_feedback(
+            user=payload.user,
+            model_id=payload.model_id,
+            category=payload.category,
+            helpful=payload.helpful,
+            retried=payload.retried,
+        )
+    return {"recorded": True}
 
 
 def open_usage_log() -> UsageLog:

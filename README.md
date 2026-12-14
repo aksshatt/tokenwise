@@ -208,6 +208,19 @@ spend totals grouped by user and model. Budget alerts are advisory.
 Monthly totals use UTC timestamps recorded since this dashboard version. Run locally on loopback;
 the dashboard and reporting endpoints have no authentication layer.
 
+## User feedback
+
+Clients can record whether a routed answer helped and whether the user had to retry. The endpoint
+stores only the user label, model, task category, and two outcome flags; it does not store the task
+or answer text. This feedback is collected for later routing analysis and does not yet change model
+selection automatically.
+
+```bash
+curl -s -X POST localhost:8000/v1/feedback \
+  -H 'content-type: application/json' \
+  -d '{"user":"priya","model_id":"claude-haiku","category":"grammar","helpful":true,"retried":false}'
+```
+
 ## Development
 
 Strict TDD: one failing test, minimal code to pass, refactor. Work lands as stacked PRs.
