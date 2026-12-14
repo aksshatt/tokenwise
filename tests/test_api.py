@@ -30,6 +30,7 @@ def test_analyze_returns_recommendation_from_default_catalog():
     assert response.status_code == 200
     body = response.json()
     assert body["category"] == "grammar"
+    assert body["complexity"] == 1
     assert body["model_id"] == "claude-haiku"
     assert body["effort"] == "minimal"
 

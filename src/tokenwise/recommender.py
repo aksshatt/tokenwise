@@ -33,6 +33,7 @@ class ModelAlternative(BaseModel):
 class Recommendation(BaseModel):
     category: str
     tier: Tier
+    complexity: int
     effort: Effort
     model_id: str
     estimate: Estimate
@@ -87,6 +88,7 @@ def recommend(
         return Recommendation(
             category=classification.category,
             tier=classification.tier,
+            complexity=classification.complexity,
             effort=effort,
             model_id=model.id,
             estimate=adjusted,

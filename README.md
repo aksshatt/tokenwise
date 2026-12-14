@@ -80,7 +80,9 @@ catalog has no model at the required tier or no model can fit the estimated inpu
 `422`. Alternatives are cost comparisons only; the catalog does not yet contain measured per-model
 quality scores. The `confidence` field is the classifier's uncalibrated maximum class score. Scores
 below `0.7` raise the minimum recommended tier by one; this is a conservative heuristic, not a
-calibrated probability guarantee.
+calibrated probability guarantee. `complexity` is a category-based 1–5 heuristic: grammar and rename
+are 1, documentation 2, CRUD/UI/general 3, complex debugging 4, and repository analysis/architecture
+5. It is not a separate complexity model.
 
 ## Gateway completions
 

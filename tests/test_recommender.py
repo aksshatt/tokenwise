@@ -109,6 +109,7 @@ def test_recommendation_carries_classification_estimate_and_cost():
         input_tokens=estimate_input_tokens(task), output_tokens=300, reasoning_tokens=0
     )
     assert result.estimated_cost_usd == estimate_cost(catalog[0], result.estimate)
+    assert result.complexity == 1
 
 
 def test_raises_clear_error_when_no_model_meets_the_tier():
