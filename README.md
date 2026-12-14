@@ -120,8 +120,9 @@ exact task text for the same user in one server process and clears on restart. S
 on a completion request to opt in; it is off by default. SQLite records usage under
 the supplied user label, including cache hits at zero cost.
 For a task category, five or more feedback responses per model enable a smoothed helpful-without-retry
-rate in gateway model ranking. The gateway weighs estimated cost by this observed rate. `/v1/analyze`
-does not use feedback rates. Feedback is self-reported and is not a controlled quality benchmark.
+rate in `/v1/analyze` and gateway model ranking. Both weigh estimated cost by this observed rate.
+Standalone CLI recommendations do not use feedback rates. Feedback is self-reported and is not a
+controlled quality benchmark.
 
 ## CLI
 
@@ -251,8 +252,8 @@ the dashboard and reporting endpoints have no authentication layer.
 
 Clients can record whether a routed answer helped and whether the user had to retry. The endpoint
 stores only the user label, model, task category, and two outcome flags; it does not store the task
-or answer text. The gateway uses feedback-informed ranking after a model and category have enough
-responses; `/v1/analyze` does not use feedback rates.
+or answer text. The API's analysis and gateway routing use feedback-informed ranking after a model
+and category have enough responses. Standalone CLI recommendations do not use feedback rates.
 
 ```bash
 curl -s -X POST localhost:8000/v1/feedback \
