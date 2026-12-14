@@ -1,10 +1,12 @@
 import json
+from contextlib import closing
 from importlib.metadata import entry_points
 from types import SimpleNamespace
 
 from tokenwise.catalog import Model, Tier
 from tokenwise.classifier import profile
 from tokenwise.cli import build_claude_command, build_codex_command, main
+from tokenwise.usage import UsageLog
 
 
 def test_claude_command_passes_model_alias_and_task():
@@ -278,6 +280,67 @@ def test_run_passes_category_effort_cap_to_claude(monkeypatch):
 
     assert "--effort" in launched[0]
     assert launched[0][launched[0].index("--effort") + 1] == "medium"
+
+
+def test_run_uses_category_feedback_from_existing_usage_database(monkeypatch, tmp_path):
+    usage_path = tmp_path / "usage.db"
+    monkeypatch.setenv("TOKENWISE_USAGE_DB", str(usage_path))
+    monkeypatch.setattr(
+        "tokenwise.cli.default_hybrid",
+        lambda: SimpleNamespace(
+            classify_with_confidence=lambda task: (profile("documentation"), 1.0)
+        ),
+    )
+    with closing(UsageLog(usage_path)) as log:
+        for _ in range(5):
+            log.record_feedback(
+                user="priya",
+                model_id="sonnet",
+                category="documentation",
+                helpful=False,
+                retried=True,
+            )
+            log.record_feedback(
+                user="rohan",
+                model_id="opus",
+                category="documentation",
+                helpful=True,
+                retried=False,
+            )
+    catalog = [
+        Model(
+            id="sonnet",
+            provider="anthropic",
+            tier=Tier.STANDARD,
+            input_per_mtok=3.0,
+            output_per_mtok=15.0,
+            context_window=200_000,
+            effort_levels=["minimal", "low", "medium", "high"],
+            cli_models={"claude": "sonnet"},
+        ),
+        Model(
+            id="opus",
+            provider="anthropic",
+            tier=Tier.ADVANCED,
+            input_per_mtok=15.0,
+            output_per_mtok=75.0,
+            context_window=200_000,
+            effort_levels=["low", "medium", "high", "max"],
+            cli_models={"claude": "opus"},
+        ),
+    ]
+    launched = []
+
+    assert (
+        main(
+            ["run", "claude", "Generate documentation for this module"],
+            runner=lambda command: launched.append(command) or 0,
+            catalog=catalog,
+        )
+        == 0
+    )
+
+    assert launched[0][2] == "opus"
 
 
 def test_cli_reports_invalid_effort_policy(monkeypatch, capsys):
