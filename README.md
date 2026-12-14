@@ -14,7 +14,9 @@ flowchart LR
     R --> P[Model, effort and cost estimate]
     C[Completion API] --> G[Gateway with rules-based routing]
     G --> K[Exact cache]
-    G --> A[Anthropic Messages]
+    G --> PR[Provider router]
+    PR --> A[Anthropic Messages]
+    PR --> O[OpenAI Responses]
     G --> L[(SQLite usage log)]
     L --> U[Usage and savings API]
     L --> D[Rails and Hotwire dashboard]
@@ -41,8 +43,11 @@ accuracy on real user requests.
 ## Quick start
 
 Run `docker compose up --build` and open http://localhost:8000/docs. Compose binds the API to
-localhost and persists SQLite usage in a named volume. Analysis and usage reporting run offline.
-Set `ANTHROPIC_API_KEY` before startup to enable paid completions.
+localhost and persists SQLite usage in a named volume. Analysis and usage reporting run offline
+when no provider key is set. Set `ANTHROPIC_API_KEY` and/or `OPENAI_API_KEY` before startup to
+enable paid completions for the configured providers.
+With one key, recommendations use that provider's catalog; with both keys, the gateway can route
+across both catalogs.
 
 To run directly with Python and uv:
 
@@ -70,9 +75,10 @@ curl -s -X POST localhost:8000/v1/analyze \
 
 ## Gateway completions
 
-Set `ANTHROPIC_API_KEY` in the API server environment. To choose where SQLite stores usage, set
-`TOKENWISE_USAGE_DB` to a writable file path. It defaults to `tokenwise-usage.db` in the server's
-working directory.
+Set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or both in the API server environment to enable the
+corresponding completion providers. The gateway routes each recommended model to its provider.
+To choose where SQLite stores usage, set `TOKENWISE_USAGE_DB` to a writable file path. It defaults
+to `tokenwise-usage.db` in the server's working directory.
 
 ```bash
 curl -s -X POST localhost:8000/v1/complete \
@@ -80,7 +86,8 @@ curl -s -X POST localhost:8000/v1/complete \
   -d '{"task": "Correct the grammar in this paragraph", "user": "priya"}'
 ```
 
-A cache miss sends the task to Anthropic and can incur charges. The response contains `text`,
+A cache miss sends the task to the configured provider for its selected model and can incur charges.
+The response contains `text`,
 `model_id`, `attempts`, `validated`, and `cache_hit`. The default gateway validator accepts every
 completion. The cache matches exact task text across users in one server process and clears on
 restart. SQLite records usage under the supplied user label, including cache hits at zero cost.
