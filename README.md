@@ -88,10 +88,11 @@ curl -s -X POST localhost:8000/v1/complete \
 ```
 
 A cache miss sends the task to the configured provider for its selected model and can incur charges.
-The response contains `text`,
-`model_id`, `attempts`, `validated`, and `cache_hit`. The default gateway validator accepts every
-completion. The cache matches exact task text across users in one server process and clears on
-restart. SQLite records usage under the supplied user label, including cache hits at zero cost.
+The response contains `text`, `model_id`, `attempts`, `validated`, and `cache_hit`. When a task asks
+for JSON output, the API checks JSON syntax and escalates invalid output to the next available tier.
+Other outputs pass the default validator; this is not a general quality judge. The cache matches
+exact task text across users in one server process and clears on restart. SQLite records usage under
+the supplied user label, including cache hits at zero cost.
 
 ## CLI
 
