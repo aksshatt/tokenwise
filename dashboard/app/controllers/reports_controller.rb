@@ -67,7 +67,7 @@ class ReportsController < ActionController::Base
     end
     csv = CSV.generate do |output|
       output << ["Dimension", "Name", "Spend USD"]
-      rows.each { |row| output << row }
+      rows.each { |dimension, name, spend| output << [dimension, safe_csv_name(name), spend] }
     end
     send_data csv, filename: "tokenwise-usage.csv", type: "text/csv; charset=utf-8"
   ensure
@@ -85,5 +85,11 @@ class ReportsController < ActionController::Base
     users.each_with_object(Hash.new(0)) do |(user, cost), sums|
       sums[membership.fetch(user, "Unassigned")] += cost
     end
+  end
+
+  def safe_csv_name(name)
+    return name unless name.is_a?(String) && name.match?(/\A[\u0000-\u0020]*[=+\-@]/)
+
+    "'#{name}"
   end
 end
