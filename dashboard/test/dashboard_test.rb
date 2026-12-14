@@ -75,4 +75,23 @@ class DashboardTest < Minitest::Test
     get "/"
     assert_includes last_response.body, "Simple tasks completed on an advanced model: 1"
   end
+
+  def test_shows_helpfulness_and_retry_rates_by_model_and_category
+    SQLite3::Database.open(ENV.fetch("TOKENWISE_USAGE_DB")) do |db|
+      db.execute_batch(<<~SQL)
+        CREATE TABLE feedback (id INTEGER PRIMARY KEY, user TEXT, model_id TEXT, category TEXT,
+          helpful INTEGER, retried INTEGER, recorded_at TEXT);
+        INSERT INTO feedback VALUES (1, 'priya', 'claude-haiku', 'grammar', 1, 0, CURRENT_TIMESTAMP);
+        INSERT INTO feedback VALUES (2, 'rohan', 'claude-haiku', 'grammar', 0, 1, CURRENT_TIMESTAMP);
+      SQL
+    end
+
+    get "/"
+
+    assert last_response.ok?
+    assert_includes last_response.body, "Answer feedback"
+    assert_includes last_response.body, "claude-haiku · grammar"
+    assert_includes last_response.body, "50% helpful"
+    assert_includes last_response.body, "50% retried"
+  end
 end
