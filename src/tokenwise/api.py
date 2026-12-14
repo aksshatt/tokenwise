@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager, closing
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, StringConstraints
 
 from tokenwise.anthropic_provider import AnthropicProvider
@@ -85,7 +85,10 @@ def get_provider() -> Iterator[Provider]:
             catalog=[model for model in catalog if model.provider == "openai"]
         )
     if not providers:
-        raise ValueError("Set ANTHROPIC_API_KEY or OPENAI_API_KEY")
+        raise HTTPException(
+            status_code=503,
+            detail="Set ANTHROPIC_API_KEY or OPENAI_API_KEY",
+        )
     provider = ProviderRouter(providers, catalog)
     try:
         yield provider
