@@ -15,6 +15,7 @@ from tokenwise.ml_classifier import default_hybrid
 from tokenwise.policy import apply_model_allowlist, max_effort_policy
 from tokenwise.prompt_optimizer import optimize_prompt
 from tokenwise.recommender import NoCapableModelError, NoContextWindowModelError, recommend
+from tokenwise.usage import UsageLog
 
 
 def build_claude_command(model_alias: str, task: str, effort: str | None = None) -> list[str]:
@@ -99,11 +100,18 @@ def main(
             os.environ.get("TOKENWISE_MAX_EFFORT"),
             os.environ.get("TOKENWISE_MAX_EFFORT_BY_CATEGORY"),
         )
+        usage_path = Path(os.environ.get("TOKENWISE_USAGE_DB", "tokenwise-usage.db"))
+        if usage_path.exists():
+            with closing(UsageLog(usage_path)) as usage_log:
+                quality_rates = usage_log.feedback_success_rates(classification.category)
+        else:
+            quality_rates = {}
         recommendation = recommend(
             args.task,
             catalog,
             classifier=lambda task: classification,
             confidence=confidence,
+            quality_rates=quality_rates,
             max_effort=max_effort,
         )
     except ValueError as error:
