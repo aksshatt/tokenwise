@@ -1,3 +1,5 @@
+require "csv"
+
 class ReportsController < ActionController::Base
   def show
     path = ENV.fetch("TOKENWISE_USAGE_DB") { Rails.root.join("../tokenwise-usage.db").to_s }
@@ -46,6 +48,32 @@ class ReportsController < ActionController::Base
     db&.close
   end
 
+  def export
+    path = ENV.fetch("TOKENWISE_USAGE_DB") { Rails.root.join("../tokenwise-usage.db").to_s }
+    rows = []
+    if File.file?(path)
+      db = SQLite3::Database.new(path, readonly: true)
+      db.busy_timeout = 3000
+      if db.table_info("usage").any?
+        db.transaction do
+          db.execute("SELECT user, SUM(cost_usd) FROM usage GROUP BY user ORDER BY 2 DESC").each do |name, spend|
+            rows << ["User", name, spend]
+          end
+          db.execute("SELECT model_id, SUM(cost_usd) FROM usage GROUP BY model_id ORDER BY 2 DESC").each do |name, spend|
+            rows << ["Model", name, spend]
+          end
+        end
+      end
+    end
+    csv = CSV.generate do |output|
+      output << ["Dimension", "Name", "Spend USD"]
+      rows.each { |dimension, name, spend| output << [dimension, safe_csv_name(name), spend] }
+    end
+    send_data csv, filename: "tokenwise-usage.csv", type: "text/csv; charset=utf-8"
+  ensure
+    db&.close
+  end
+
   def turbo
     send_file File.join(Gem.loaded_specs.fetch("turbo-rails").full_gem_path,
                         "app/assets/javascripts/turbo.min.js"), type: "text/javascript", disposition: "inline"
@@ -57,5 +85,11 @@ class ReportsController < ActionController::Base
     users.each_with_object(Hash.new(0)) do |(user, cost), sums|
       sums[membership.fetch(user, "Unassigned")] += cost
     end
+  end
+
+  def safe_csv_name(name)
+    return name unless name.is_a?(String) && name.match?(/\A[\u0000-\u0020]*[=+\-@]/)
+
+    "'#{name}"
   end
 end

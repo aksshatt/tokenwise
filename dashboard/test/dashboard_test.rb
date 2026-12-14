@@ -32,9 +32,34 @@ class DashboardTest < Minitest::Test
   def test_shows_usage_and_savings
     get "/"
     assert last_response.ok?, last_response.body[0,500]
+    assert_includes last_response.body, "Download CSV"
     %w[priya claude-opus $1.2500 $1.7500 turbo-frame].each do |value|
       assert_includes last_response.body, value
     end
+  end
+
+  def test_exports_user_and_model_spend_as_csv
+    get "/reports.csv"
+
+    assert last_response.ok?, last_response.body
+    assert_includes last_response.headers["content-type"], "text/csv"
+    assert_includes last_response.body, "Dimension,Name,Spend USD"
+    assert_includes last_response.body, "User,priya,1.25"
+    assert_includes last_response.body, "Model,claude-opus,1.25"
+  end
+
+  def test_csv_escapes_formula_like_user_names
+    SQLite3::Database.open(ENV.fetch("TOKENWISE_USAGE_DB")) do |db|
+      db.execute(
+        "INSERT INTO usage VALUES (2, ?, 'grammar', 'claude-haiku', 1, 1, 0.5, 0, 0)",
+        ["=1+1"]
+      )
+    end
+
+    get "/reports.csv"
+
+    assert last_response.ok?
+    assert_includes last_response.body, "User,'=1+1,0.5"
   end
 
   def test_team_budget_alert_uses_only_costs_in_current_month
