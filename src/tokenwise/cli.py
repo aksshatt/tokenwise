@@ -14,7 +14,7 @@ from tokenwise.grammar_eval import compare
 from tokenwise.ml_classifier import default_hybrid
 from tokenwise.policy import apply_model_allowlist, max_effort_policy
 from tokenwise.prompt_optimizer import optimize_prompt
-from tokenwise.recommender import NoCapableModelError, recommend
+from tokenwise.recommender import NoCapableModelError, NoContextWindowModelError, recommend
 
 
 def build_claude_command(model_alias: str, task: str, effort: str | None = None) -> list[str]:
@@ -107,6 +107,9 @@ def main(
             max_effort=max_effort,
         )
     except ValueError as error:
+        print(f"tokenwise: {error}", file=sys.stderr)
+        return 2
+    except NoContextWindowModelError as error:
         print(f"tokenwise: {error}", file=sys.stderr)
         return 2
     except NoCapableModelError as error:
