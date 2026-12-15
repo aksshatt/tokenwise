@@ -149,3 +149,17 @@ def test_context_endpoint_rejects_negative_token_budget():
     )
 
     assert response.status_code == 422
+
+
+def test_history_endpoint_flags_large_json_without_calling_a_provider():
+    history = "[" + '{"record":1},' * 2_999 + '{"record":1}]'
+
+    response = TestClient(app).post("/v1/history/review", json={"history": history})
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "estimated_tokens": (len(history) + 3) // 4,
+        "content_kind": "json",
+        "oversized": True,
+        "suggestion": "Keep only the relevant objects or fields and remove repeated records.",
+    }
