@@ -23,6 +23,12 @@ a{color:#075b47}small{color:#435a52}turbo-frame{display:block}
 <% amounts.each do |name, amount| %><tr><td><%= name %></td><td><%= number_to_currency(amount, precision: 4) %></td></tr><% end %>
 </tbody></table><% end %></article><% end %></section>
 <section><h2>Routing review</h2><p>Simple tasks completed on an advanced model: <%= @simple_advanced %></p></section>
+<section><h2>Daily spend · last 30 days</h2>
+<% if @daily_spend.empty? %><p>No dated usage recorded.</p><% else %>
+<article><table><thead><tr><th>UTC date</th><th>Spend</th></tr></thead><tbody>
+<% @daily_spend.each do |date, spend| %>
+<tr><td><%= date %></td><td><%= number_to_currency(spend, precision: 4) %></td></tr>
+<% end %></tbody></table></article><% end %></section>
 <section><h2>Answer feedback</h2>
 <% if @feedback_rows.empty? %><p>No feedback recorded.</p><% else %>
 <article><table><thead><tr><th>Model · category</th><th>Helpful</th><th>Retried</th><th>Responses</th></tr></thead><tbody>
