@@ -224,7 +224,8 @@ totals, or **Download monthly CSV** for current-month totals from dated usage. B
 advisory.
 CSV text fields that could be interpreted as spreadsheet formulas are prefixed with an apostrophe.
 The dashboard also summarizes submitted helpfulness and retry feedback by model and task category.
-It includes daily spend for the last 30 days when usage rows have UTC timestamps.
+It includes daily spend for the last 30 days and weekly spend for the last 12 weeks when usage rows
+have UTC timestamps. Weekly buckets start on Monday in UTC.
 Monthly totals use UTC timestamps recorded since this dashboard version. Run locally on loopback;
 the dashboard and reporting endpoints have no authentication layer.
 

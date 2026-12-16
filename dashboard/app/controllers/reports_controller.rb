@@ -8,6 +8,7 @@ class ReportsController < ActionController::Base
     @budget_rows = []
     @feedback_rows = []
     @daily_spend = []
+    @weekly_spend = []
     @savings = @unpriced = @simple_advanced = 0
     return unless File.file?(path)
     db = SQLite3::Database.new(path, readonly: true)
@@ -67,6 +68,13 @@ class ReportsController < ActionController::Base
           FROM usage JOIN usage_time ON usage_time.usage_id = usage.id
           WHERE recorded_at >= datetime('now', '-29 days')
           GROUP BY date(recorded_at) ORDER BY date(recorded_at)
+        SQL
+        @weekly_spend = db.execute(<<~SQL)
+          SELECT date(recorded_at, 'weekday 0', '-6 days'), SUM(cost_usd)
+          FROM usage JOIN usage_time ON usage_time.usage_id = usage.id
+          WHERE recorded_at >= datetime('now', '-83 days')
+          GROUP BY date(recorded_at, 'weekday 0', '-6 days')
+          ORDER BY date(recorded_at, 'weekday 0', '-6 days')
         SQL
       end
     end

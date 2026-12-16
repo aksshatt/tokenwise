@@ -29,6 +29,12 @@ a{color:#075b47}small{color:#435a52}turbo-frame{display:block}
 <% @daily_spend.each do |date, spend| %>
 <tr><td><%= date %></td><td><%= number_to_currency(spend, precision: 4) %></td></tr>
 <% end %></tbody></table></article><% end %></section>
+<section><h2>Weekly spend · last 12 weeks</h2>
+<% if @weekly_spend.empty? %><p>No dated usage recorded.</p><% else %>
+<article><table><thead><tr><th>Week starting (UTC Monday)</th><th>Spend</th></tr></thead><tbody>
+<% @weekly_spend.each do |week_start, spend| %>
+<tr><td><%= week_start %></td><td><%= number_to_currency(spend, precision: 4) %></td></tr>
+<% end %></tbody></table></article><% end %></section>
 <section><h2>Answer feedback</h2>
 <% if @feedback_rows.empty? %><p>No feedback recorded.</p><% else %>
 <article><table><thead><tr><th>Model · category</th><th>Helpful</th><th>Retried</th><th>Responses</th></tr></thead><tbody>
