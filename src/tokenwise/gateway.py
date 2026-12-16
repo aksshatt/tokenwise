@@ -65,15 +65,21 @@ class Gateway:
             self._record_cache_hit(user, task, cached)
             return cached
         if self._classifier is None:
-            recommendation = recommend(task, self._catalog)
+            classification, confidence = classify(task), None
         else:
             classification, confidence = self._classifier(task)
-            recommendation = recommend(
-                task,
-                self._catalog,
-                classifier=lambda _: classification,
-                confidence=confidence,
-            )
+        quality_rates = (
+            self._usage_log.feedback_success_rates(classification.category)
+            if self._usage_log is not None
+            else {}
+        )
+        recommendation = recommend(
+            task,
+            self._catalog,
+            classifier=lambda _: classification,
+            confidence=confidence,
+            quality_rates=quality_rates,
+        )
         model_id = recommendation.model_id
         attempts = [model_id]
         completions = [self._complete(model_id, task, recommendation.effort.value)]

@@ -51,3 +51,34 @@ def test_new_usage_rows_have_a_utc_timestamp_for_monthly_budgets(tmp_path):
     with sqlite3.connect(path) as db:
         row = db.execute("SELECT recorded_at FROM usage_time WHERE usage_id=1").fetchone()
     assert row[0][:10] == datetime.now(UTC).date().isoformat()
+
+
+def test_feedback_success_rates_require_five_responses_and_are_category_scoped(tmp_path):
+    log = UsageLog(tmp_path / "usage.db")
+    for index in range(4):
+        log.record_feedback(
+            user=f"user-{index}",
+            model_id="claude-haiku",
+            category="grammar",
+            helpful=True,
+            retried=False,
+        )
+
+    assert log.feedback_success_rates("grammar") == {}
+
+    log.record_feedback(
+        user="user-4",
+        model_id="claude-haiku",
+        category="grammar",
+        helpful=False,
+        retried=True,
+    )
+    log.record_feedback(
+        user="user-5",
+        model_id="claude-haiku",
+        category="documentation",
+        helpful=False,
+        retried=True,
+    )
+
+    assert log.feedback_success_rates("grammar") == {"claude-haiku": 5 / 7}

@@ -50,6 +50,33 @@ def test_identical_tasks_from_different_users_do_not_share_cached_answers():
     assert second.cache_hit is False
 
 
+def test_category_feedback_can_outweigh_small_price_difference(tmp_path):
+    cheap = default_catalog()[0].model_copy(
+        update={"id": "cheap", "input_per_mtok": 1.0, "output_per_mtok": 5.0}
+    )
+    reliable = cheap.model_copy(
+        update={"id": "reliable", "input_per_mtok": 2.0, "output_per_mtok": 10.0}
+    )
+    log = UsageLog(tmp_path / "usage.db")
+    for index in range(5):
+        log.record_feedback(
+            user=f"user-{index}", model_id="cheap", category="grammar", helpful=False, retried=True
+        )
+        log.record_feedback(
+            user=f"user-{index}",
+            model_id="reliable",
+            category="grammar",
+            helpful=True,
+            retried=False,
+        )
+
+    result = Gateway(FakeProvider(), [cheap, reliable], usage_log=log).complete(
+        "Correct the grammar in this paragraph"
+    )
+
+    assert result.model_id == "reliable"
+
+
 def test_gateway_can_restrict_candidates_to_a_provider():
     provider = FakeProvider()
 

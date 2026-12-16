@@ -103,6 +103,9 @@ for JSON output, the API checks JSON syntax and escalates invalid output to the 
 Other outputs pass the default validator; this is not a general quality judge. The cache matches
 exact task text for the same user in one server process and clears on restart. SQLite records usage under
 the supplied user label, including cache hits at zero cost.
+For a task category, five or more feedback responses per model enable a smoothed helpful-without-retry
+rate in model ranking. The router weighs estimated cost by this observed rate; feedback is self-reported
+and is not a controlled quality benchmark.
 
 ## CLI
 

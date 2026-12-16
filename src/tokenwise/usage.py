@@ -84,6 +84,18 @@ class UsageLog:
                 (user, model_id, category, helpful, retried),
             )
 
+    def feedback_success_rates(self, category: str, minimum_responses: int = 5) -> dict[str, float]:
+        rows = self._db.execute(
+            "SELECT model_id, SUM(CASE WHEN helpful = 1 AND retried = 0 THEN 1 ELSE 0 END), "
+            "COUNT(*) FROM feedback WHERE category = ? GROUP BY model_id",
+            (category,),
+        )
+        return {
+            model_id: (successes + 1) / (responses + 2)
+            for model_id, successes, responses in rows
+            if responses >= minimum_responses
+        }
+
     def entries(self) -> list[UsageEntry]:
         rows = self._db.execute(f"SELECT {', '.join(_COLUMNS)} FROM usage ORDER BY id")
         return [UsageEntry(**dict(zip(_COLUMNS, row, strict=True))) for row in rows]

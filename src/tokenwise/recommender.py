@@ -58,6 +58,7 @@ def recommend(
     catalog: list[Model],
     classifier: Callable[[str], Classification] = classify,
     confidence: float | None = None,
+    quality_rates: dict[str, float] | None = None,
 ) -> Recommendation:
     classification = classifier(task)
     if confidence is not None and confidence < _CONFIDENCE_THRESHOLD:
@@ -96,7 +97,14 @@ def recommend(
             confidence=confidence,
         )
 
-    plans = sorted(map(plan, candidates), key=lambda candidate: candidate.estimated_cost_usd)
+    rates = quality_rates or {}
+    default_rate = max(rates.values(), default=1.0)
+    plans = sorted(
+        map(plan, candidates),
+        key=lambda candidate: (
+            candidate.estimated_cost_usd / rates.get(candidate.model_id, default_rate)
+        ),
+    )
     best, *remaining = plans
     return best.model_copy(
         update={
