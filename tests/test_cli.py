@@ -127,6 +127,34 @@ def test_run_codex_reports_when_no_model_meets_the_task_tier(capsys):
     assert "No model in the catalog meets the advanced tier" in capsys.readouterr().err
 
 
+def test_run_reports_when_allowed_model_context_is_too_small(capsys):
+    launched = []
+    catalog = [
+        Model(
+            id="tiny-claude",
+            provider="anthropic",
+            tier=Tier.LIGHTWEIGHT,
+            input_per_mtok=1.0,
+            output_per_mtok=1.0,
+            context_window=1,
+            effort_levels=["minimal", "low"],
+            cli_models={"claude": "tiny"},
+        )
+    ]
+
+    assert (
+        main(
+            ["run", "claude", "Correct the grammar in this paragraph"],
+            runner=lambda command: launched.append(command) or 0,
+            catalog=catalog,
+        )
+        == 2
+    )
+
+    assert launched == []
+    assert "can fit the estimated input" in capsys.readouterr().err
+
+
 def _model(id: str, tier: Tier, price: float, cli_models: dict[str, str]) -> Model:
     return Model(
         id=id,

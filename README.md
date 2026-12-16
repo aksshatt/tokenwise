@@ -95,11 +95,12 @@ Set `TOKENWISE_ALLOWED_MODELS` to a comma-separated model ID allowlist to restri
 export TOKENWISE_ALLOWED_MODELS="claude-haiku,claude-sonnet"
 ```
 
-The setting is server-side and applies globally to API requests. If no allowed model meets a task's
-capability or context requirements, the API returns `403`. Standalone CLI recommendations do not
-currently read this server setting.
+The setting applies to API requests and standalone CLI analysis and launches. If no allowed model
+meets a task's capability or context requirements, the API returns `403`; the CLI exits with status
+`2` and does not launch the tool.
 Set `TOKENWISE_MAX_EFFORT` to `minimal`, `low`, `medium`, `high`, or `max` to cap reasoning effort
-in analysis and provider requests. Models without a supported effort at or below the cap are skipped.
+in API analysis, provider requests, and CLI analysis and launches. Models without a supported effort
+at or below the cap are skipped.
 For category-specific caps, set `TOKENWISE_MAX_EFFORT_BY_CATEGORY` to a JSON object, such as
 `{"architecture":"medium","grammar":"minimal"}`. If both settings apply, the stricter cap wins.
 To choose where SQLite stores usage, set `TOKENWISE_USAGE_DB` to a writable file path. It defaults
@@ -132,11 +133,11 @@ uv run tokenwise run codex "Rename variable usr to user" # launch Codex CLI with
 ```
 
 `run` prints the plan to stderr first, for example
-`tokenwise → model: haiku | effort: minimal | estimated cost: $0.0015`.
-Claude Code is launched with `--model`; set the recommended effort in Claude Code yourself.
-Codex launches `codex exec` with the selected model and `model_reasoning_effort`. Codex model
-selection is available for the verified `gpt-6-luna` and `gpt-6.2-sol` IDs; advanced tasks need a
-Codex model at the advanced tier, which is not configured yet.
+`tokenwise → model: haiku | effort: minimal | estimated cost: $0.0015`. Claude Code is launched with
+`--model` and `--effort`; since Claude Code's CLI starts at `low`, TokenWise `minimal` maps to
+`--effort low`. Codex launches `codex exec` with the selected model and `model_reasoning_effort`.
+Codex model selection is available for the verified `gpt-6-luna` and `gpt-6.2-sol` IDs. Advanced
+tasks need a Codex model at the advanced tier, which is not configured yet.
 
 Claude prices in `src/tokenwise/catalog.yaml` remain placeholders. The Codex entries use published
 OpenAI API list rates for estimated costs, which may differ from Codex CLI quota or subscription
