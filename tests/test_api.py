@@ -35,6 +35,31 @@ def test_analyze_returns_recommendation_from_default_catalog():
     assert body["effort"] == "minimal"
 
 
+def test_analyze_blocks_tasks_when_allowlist_has_no_capable_model(monkeypatch):
+    monkeypatch.setenv("TOKENWISE_ALLOWED_MODELS", "disabled-model")
+
+    response = TestClient(app).post(
+        "/v1/analyze", json={"task": "Correct the grammar in this paragraph"}
+    )
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": "No allowed model meets this task's requirements"}
+
+
+def test_analyze_recommends_only_models_in_the_allowlist(monkeypatch):
+    monkeypatch.setenv("TOKENWISE_ALLOWED_MODELS", "claude-opus")
+
+    response = TestClient(app).post(
+        "/v1/analyze", json={"task": "Correct the grammar in this paragraph"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["model_id"] == "claude-opus"
+    assert all(
+        alternative["model_id"] == "claude-opus" for alternative in response.json()["alternatives"]
+    )
+
+
 def test_prompt_optimizer_endpoint_returns_reviewable_result():
     prompt = "Please update the README. Please update the README."
 
