@@ -105,6 +105,19 @@ def test_complete_passes_server_maximum_effort_to_provider(completion_client, mo
     assert provider.efforts == ["low"]
 
 
+def test_complete_applies_category_specific_effort_cap(completion_client, monkeypatch):
+    client, provider = completion_client
+    monkeypatch.setenv("TOKENWISE_MAX_EFFORT_BY_CATEGORY", '{"architecture":"medium"}')
+
+    response = client.post(
+        "/v1/complete",
+        json={"task": "Design a distributed system architecture", "user": "priya"},
+    )
+
+    assert response.status_code == 200
+    assert provider.efforts == ["medium"]
+
+
 def test_complete_escalates_when_json_output_is_invalid(completion_client, monkeypatch):
     class SequenceProvider:
         def __init__(self):

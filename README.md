@@ -100,6 +100,8 @@ capability or context requirements, the API returns `403`. Standalone CLI recomm
 currently read this server setting.
 Set `TOKENWISE_MAX_EFFORT` to `minimal`, `low`, `medium`, `high`, or `max` to cap reasoning effort
 in analysis and provider requests. Models without a supported effort at or below the cap are skipped.
+For category-specific caps, set `TOKENWISE_MAX_EFFORT_BY_CATEGORY` to a JSON object, such as
+`{"architecture":"medium","grammar":"minimal"}`. If both settings apply, the stricter cap wins.
 To choose where SQLite stores usage, set `TOKENWISE_USAGE_DB` to a writable file path. It defaults
 to `tokenwise-usage.db` in the server's working directory.
 
