@@ -151,7 +151,7 @@ def test_complete_records_usage_in_configured_database(completion_client, tmp_pa
 
 def test_repeat_completion_is_served_from_cache_and_logged(completion_client, tmp_path):
     client, provider = completion_client
-    payload = {"task": "Correct the grammar", "user": "priya"}
+    payload = {"task": "Correct the grammar", "user": "priya", "cache": True}
 
     client.post("/v1/complete", json=payload).raise_for_status()
     repeat = client.post("/v1/complete", json=payload)
@@ -161,6 +161,19 @@ def test_repeat_completion_is_served_from_cache_and_logged(completion_client, tm
     first, second = UsageLog(tmp_path / "usage.db").entries()
     assert first.cost_usd > 0
     assert second.cache_hit and second.cost_usd == 0
+
+
+def test_complete_does_not_cache_responses_by_default(completion_client):
+    client, provider = completion_client
+    payload = {"task": "Correct the grammar", "user": "priya"}
+
+    first = client.post("/v1/complete", json=payload)
+    second = client.post("/v1/complete", json=payload)
+
+    assert first.status_code == second.status_code == 200
+    assert first.json()["cache_hit"] is False
+    assert second.json()["cache_hit"] is False
+    assert len(provider.calls) == 2
 
 
 def test_usage_reports_spend_for_each_user_and_final_model(completion_client):
@@ -197,7 +210,7 @@ def test_feedback_is_recorded_without_storing_prompt_content(completion_client, 
 
 def test_savings_prices_one_answer_per_request_including_cache_hits(completion_client):
     client, _ = completion_client
-    task = {"task": "Correct the grammar", "user": "priya"}
+    task = {"task": "Correct the grammar", "user": "priya", "cache": True}
     for _ in range(2):
         client.post("/v1/complete", json=task).raise_for_status()
     report = client.get("/v1/usage/savings").json()

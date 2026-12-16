@@ -148,6 +148,7 @@ def analyze(request: AnalyzeRequest) -> Recommendation:
 
 class CompleteRequest(AnalyzeRequest):
     user: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    cache: bool = False
 
 
 class FeedbackRequest(BaseModel):
@@ -197,7 +198,7 @@ def complete(
             catalog,
             validator=validate_output,
             usage_log=usage_log,
-            cache=request.state.completion_cache,
+            cache=request.state.completion_cache if payload.cache else None,
             provider_name=None,
             classifier=default_hybrid().classify_with_confidence,
             max_effort=_max_effort_policy(),
