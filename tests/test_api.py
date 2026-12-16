@@ -60,6 +60,17 @@ def test_analyze_recommends_only_models_in_the_allowlist(monkeypatch):
     )
 
 
+def test_analyze_applies_server_maximum_effort(monkeypatch):
+    monkeypatch.setenv("TOKENWISE_MAX_EFFORT", "low")
+
+    response = TestClient(app).post(
+        "/v1/analyze", json={"task": "Design a distributed system architecture"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["effort"] == "low"
+
+
 def test_prompt_optimizer_endpoint_returns_reviewable_result():
     prompt = "Please update the README. Please update the README."
 

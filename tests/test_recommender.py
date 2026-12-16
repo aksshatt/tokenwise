@@ -147,6 +147,19 @@ def test_reasoning_estimate_follows_the_clamped_effort():
     assert result.estimate.reasoning_tokens == estimate_reasoning_tokens(Effort.LOW)
 
 
+def test_max_effort_policy_caps_requested_reasoning_effort():
+    advanced = _model("advanced", Tier.ADVANCED, 15.0, 75.0)
+
+    result = recommend(
+        "Design a distributed system architecture",
+        [advanced],
+        max_effort=Effort.LOW,
+    )
+
+    assert result.effort == Effort.LOW
+    assert result.estimate.reasoning_tokens == estimate_reasoning_tokens(Effort.LOW)
+
+
 def test_recommend_uses_the_supplied_classifier():
     catalog = [
         _model("big", Tier.ADVANCED, 15.0, 75.0),

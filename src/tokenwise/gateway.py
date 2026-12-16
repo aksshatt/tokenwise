@@ -4,7 +4,7 @@ from typing import Protocol
 from pydantic import BaseModel, PrivateAttr
 
 from tokenwise.catalog import Model, Tier, capable_models
-from tokenwise.classifier import Classification, classify
+from tokenwise.classifier import Classification, Effort, classify
 from tokenwise.estimator import Estimate, estimate_cost
 from tokenwise.recommender import recommend
 from tokenwise.usage import UsageEntry, UsageLog
@@ -34,6 +34,7 @@ class GatewayResult(BaseModel):
 
 
 _TIERS = list(Tier)
+_EFFORTS = ["minimal", "low", "medium", "high", "max"]
 
 
 class Gateway:
@@ -47,6 +48,7 @@ class Gateway:
         cache: dict[tuple[str, str], GatewayResult] | None = None,
         provider_name: str | None = "anthropic",
         classifier: Classifier | None = None,
+        max_effort: Effort | None = None,
     ) -> None:
         self._usage_log = usage_log
         self._max_escalations = max_escalations
@@ -57,6 +59,7 @@ class Gateway:
         self._validator = validator
         self._cache = cache if cache is not None else {}
         self._classifier = classifier
+        self._max_effort = max_effort
 
     def complete(self, task: str, user: str = "anonymous") -> GatewayResult:
         cache_key = (user, task)
@@ -79,6 +82,7 @@ class Gateway:
             classifier=lambda _: classification,
             confidence=confidence,
             quality_rates=quality_rates,
+            max_effort=self._max_effort,
         )
         model_id = recommendation.model_id
         attempts = [model_id]
@@ -88,7 +92,11 @@ class Gateway:
         for tier in _TIERS[_TIERS.index(initial_tier) + 1 :]:
             if validated or len(attempts) > self._max_escalations:
                 break
-            candidates = [model for model in self._catalog if model.tier == tier]
+            candidates = [
+                model
+                for model in self._catalog
+                if model.tier == tier and self._supports_effort_policy(model)
+            ]
             if not candidates:
                 continue
             model_id = min(candidates, key=lambda m: m.input_per_mtok + m.output_per_mtok).id
@@ -152,13 +160,28 @@ class Gateway:
     def _model(self, model_id: str) -> Model:
         return next(m for m in self._catalog if m.id == model_id)
 
+    def _supports_effort_policy(self, model: Model) -> bool:
+        if self._max_effort is None:
+            return True
+        maximum = _EFFORTS.index(self._max_effort.value)
+        return any(
+            level in model.effort_levels and _EFFORTS.index(level) <= maximum for level in _EFFORTS
+        )
+
     def _complete(self, model_id: str, task: str, requested_effort: str) -> Completion:
         model = self._model(model_id)
-        levels = ["minimal", "low", "medium", "high", "max"]
-        supported = [level for level in levels if level in model.effort_levels]
-        requested_index = levels.index(requested_effort)
+        supported = [
+            level
+            for level in _EFFORTS
+            if level in model.effort_levels
+            and (
+                self._max_effort is None
+                or _EFFORTS.index(level) <= _EFFORTS.index(self._max_effort.value)
+            )
+        ]
+        requested_index = _EFFORTS.index(requested_effort)
         effort = next(
-            (level for level in supported if levels.index(level) >= requested_index),
+            (level for level in supported if _EFFORTS.index(level) >= requested_index),
             supported[-1],
         )
         return self._provider.complete(model_id, task, effort)
