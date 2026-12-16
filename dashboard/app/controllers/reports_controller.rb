@@ -9,6 +9,7 @@ class ReportsController < ActionController::Base
     @feedback_rows = []
     @daily_spend = []
     @weekly_spend = []
+    @spend_spike = nil
     @savings = @unpriced = @simple_advanced = 0
     return unless File.file?(path)
     db = SQLite3::Database.new(path, readonly: true)
@@ -76,6 +77,18 @@ class ReportsController < ActionController::Base
           GROUP BY date(recorded_at, 'weekday 0', '-6 days')
           ORDER BY date(recorded_at, 'weekday 0', '-6 days')
         SQL
+        recent_spend, baseline_spend = db.get_first_row(<<~SQL)
+          SELECT
+            COALESCE(SUM(CASE WHEN recorded_at >= datetime('now', '-6 days') THEN cost_usd END), 0),
+            COALESCE(SUM(CASE WHEN recorded_at >= datetime('now', '-29 days')
+                              AND recorded_at < datetime('now', '-6 days') THEN cost_usd END), 0)
+          FROM usage JOIN usage_time ON usage_time.usage_id = usage.id
+        SQL
+        recent_daily_average = recent_spend / 7.0
+        baseline_daily_average = baseline_spend / 23.0
+        if baseline_daily_average.positive? && recent_daily_average >= baseline_daily_average * 2
+          @spend_spike = (recent_daily_average / baseline_daily_average).round(1)
+        end
       end
     end
   ensure
