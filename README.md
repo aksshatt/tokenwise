@@ -153,11 +153,10 @@ curl -s -X POST localhost:8000/v1/context \
   -d '{"task":"Fix grammar validation in the API","files":[{"path":"src/tokenwise/api.py","content":"..."},{"path":"README.md","content":"..."}],"token_budget":4000}'
 ```
 
-The offline heuristic ranks exact task-term overlap in file paths and contents, then includes direct
-Python import dependencies found among the supplied files. It selects whole files without exceeding
+The offline heuristic ranks exact task-term overlap in file paths and contents, then includes
+transitive Python import dependencies found among the supplied files. It selects whole files without exceeding
 the budget and omits files with no keyword match or import link. Token counts use the project's
-chars-per-token estimate. It does not use embeddings or transitive import-graph traversal, and the
-caller supplies the file contents.
+chars-per-token estimate. It does not use embeddings, and the caller supplies the file contents.
 
 ## Chat history and paste review
 
