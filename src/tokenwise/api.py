@@ -125,12 +125,19 @@ def history_review(request: HistoryRequest) -> HistoryReview:
 def analyze(request: AnalyzeRequest) -> Recommendation:
     classification, confidence = default_hybrid().classify_with_confidence(request.task)
     catalog, policy_active = _apply_model_allowlist(_available_catalog())
+    usage_path = Path(os.environ.get("TOKENWISE_USAGE_DB", "tokenwise-usage.db"))
+    if usage_path.exists():
+        with closing(UsageLog(usage_path)) as usage_log:
+            quality_rates = usage_log.feedback_success_rates(classification.category)
+    else:
+        quality_rates = {}
     try:
         return recommend(
             request.task,
             catalog,
             classifier=lambda task: classification,
             confidence=confidence,
+            quality_rates=quality_rates,
             max_effort=_max_effort_policy(classification.category),
         )
     except (NoCapableModelError, NoContextWindowModelError):

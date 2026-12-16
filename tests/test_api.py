@@ -1,3 +1,4 @@
+from contextlib import closing
 from types import SimpleNamespace
 
 import pytest
@@ -5,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from tokenwise import api
 from tokenwise.classifier import profile
+from tokenwise.usage import UsageLog
 
 app = api.app
 
@@ -33,6 +35,41 @@ def test_analyze_returns_recommendation_from_default_catalog():
     assert body["complexity"] == 1
     assert body["model_id"] == "claude-haiku"
     assert body["effort"] == "minimal"
+
+
+def test_analyze_ranks_models_using_category_feedback(monkeypatch, tmp_path):
+    usage_path = tmp_path / "usage.db"
+    monkeypatch.setenv("TOKENWISE_USAGE_DB", str(usage_path))
+    monkeypatch.setattr(
+        api,
+        "default_hybrid",
+        lambda: SimpleNamespace(
+            classify_with_confidence=lambda task: (profile("documentation"), 1.0)
+        ),
+    )
+    with closing(UsageLog(usage_path)) as log:
+        for _ in range(5):
+            log.record_feedback(
+                user="priya",
+                model_id="claude-sonnet",
+                category="documentation",
+                helpful=False,
+                retried=True,
+            )
+            log.record_feedback(
+                user="rohan",
+                model_id="claude-opus",
+                category="documentation",
+                helpful=True,
+                retried=False,
+            )
+
+    response = TestClient(app).post(
+        "/v1/analyze", json={"task": "Generate documentation for this module"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["model_id"] == "claude-opus"
 
 
 def test_analyze_blocks_tasks_when_allowlist_has_no_capable_model(monkeypatch):
