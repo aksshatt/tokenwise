@@ -101,7 +101,7 @@ A cache miss sends the task to the configured provider for its selected model an
 The response contains `text`, `model_id`, `attempts`, `validated`, and `cache_hit`. When a task asks
 for JSON output, the API checks JSON syntax and escalates invalid output to the next available tier.
 Other outputs pass the default validator; this is not a general quality judge. The cache matches
-exact task text across users in one server process and clears on restart. SQLite records usage under
+exact task text for the same user in one server process and clears on restart. SQLite records usage under
 the supplied user label, including cache hits at zero cost.
 
 ## CLI

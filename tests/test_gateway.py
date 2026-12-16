@@ -37,6 +37,19 @@ def test_repeated_task_is_served_from_cache_without_calling_provider():
     assert first.cache_hit is False
 
 
+def test_identical_tasks_from_different_users_do_not_share_cached_answers():
+    provider = FakeProvider()
+    gateway = Gateway(provider, default_catalog())
+    task = "Correct the grammar in this paragraph"
+
+    first = gateway.complete(task, user="priya")
+    second = gateway.complete(task, user="rohan")
+
+    assert provider.calls == ["claude-haiku", "claude-haiku"]
+    assert first.cache_hit is False
+    assert second.cache_hit is False
+
+
 def test_gateway_can_restrict_candidates_to_a_provider():
     provider = FakeProvider()
 
