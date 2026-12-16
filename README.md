@@ -221,6 +221,7 @@ The page shows lifetime spend, estimated savings, simple tasks routed to an adva
 on-screen budget alerts at 50%, 80%, and 100% of monthly spend. Spend is grouped by user, team,
 model, category, and provider. Use **Download CSV** to export user, model, category, and provider
 totals. Budget alerts are advisory.
+CSV text fields that could be interpreted as spreadsheet formulas are prefixed with an apostrophe.
 The dashboard also summarizes submitted helpfulness and retry feedback by model and task category.
 It includes daily spend for the last 30 days when usage rows have UTC timestamps.
 Monthly totals use UTC timestamps recorded since this dashboard version. Run locally on loopback;
